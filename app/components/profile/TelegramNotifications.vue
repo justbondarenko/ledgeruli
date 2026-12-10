@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, EyeOff } from '@lucide/vue'
+import { ClipboardPaste, Eye, EyeOff, Save, Unplug } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import {
   REMINDER_DAYS,
@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
   InputGroup,
   InputGroupAddon,
@@ -61,6 +60,28 @@ watch(
   },
   { immediate: true },
 )
+
+async function pasteCredential(field: 'botToken' | 'chatId') {
+  let value: string
+  try {
+    value = (await navigator.clipboard.readText()).trim()
+  } catch {
+    const inputId = field === 'botToken' ? 'notification-bot-token' : 'notification-chat-id'
+    document.getElementById(inputId)?.focus()
+    toast.error('Clipboard access is unavailable. Paste directly into the field.')
+    return
+  }
+
+  if (!value) {
+    toast.info('The clipboard is empty.')
+    return
+  }
+  if (busy.value) return
+
+  const destination = field === 'botToken' ? botToken : chatIdInput
+  destination.value = value
+  errors.value[field] = undefined
+}
 
 async function save() {
   if (busy.value) return
@@ -162,18 +183,32 @@ async function sendTest(day: ReminderDay) {
                   {{ connected ? 'Token saved' : 'No token saved' }}
                 </Badge>
               </div>
-              <Input
-                id="notification-bot-token"
-                v-model="botToken"
-                type="text"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                :placeholder="connected ? maskedPlaceholder : undefined"
-                :disabled="busy"
-                :aria-invalid="Boolean(errors.botToken)"
-                aria-describedby="notification-bot-token-status notification-bot-token-help"
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id="notification-bot-token"
+                  v-model="botToken"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  :placeholder="connected ? maskedPlaceholder : undefined"
+                  :disabled="busy"
+                  :aria-invalid="Boolean(errors.botToken)"
+                  aria-describedby="notification-bot-token-status notification-bot-token-help"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-sm"
+                    aria-label="Paste bot token"
+                    title="Paste bot token"
+                    aria-controls="notification-bot-token"
+                    :disabled="busy"
+                    @click="pasteCredential('botToken')"
+                  >
+                    <ClipboardPaste aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               <FieldDescription id="notification-bot-token-help">
                 {{
                   connected
@@ -208,6 +243,16 @@ async function sendTest(day: ReminderDay) {
                     <EyeOff v-if="showChatId" aria-hidden="true" />
                     <Eye v-else aria-hidden="true" />
                   </InputGroupButton>
+                  <InputGroupButton
+                    size="icon-sm"
+                    aria-label="Paste chat ID"
+                    title="Paste chat ID"
+                    aria-controls="notification-chat-id"
+                    :disabled="busy"
+                    @click="pasteCredential('chatId')"
+                  >
+                    <ClipboardPaste aria-hidden="true" />
+                  </InputGroupButton>
                 </InputGroupAddon>
               </InputGroup>
               <FieldDescription id="notification-chat-id-help">
@@ -228,13 +273,15 @@ async function sendTest(day: ReminderDay) {
             <Button
               v-if="connected"
               type="button"
-              variant="outline"
+              variant="destructive"
               :disabled="busy"
               @click="disconnect"
             >
+              <Unplug data-icon="inline-start" aria-hidden="true" />
               {{ operation === 'disconnect' ? 'Disconnecting…' : 'Disconnect' }}
             </Button>
             <Button type="submit" :disabled="busy || (connected && !hasUnsavedChanges)">
+              <Save data-icon="inline-start" aria-hidden="true" />
               {{ operation === 'save' ? 'Saving…' : 'Save connection' }}
             </Button>
           </div>

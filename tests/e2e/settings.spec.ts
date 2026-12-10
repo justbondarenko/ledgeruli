@@ -64,6 +64,18 @@ test('keeps a saved dark preference when opening an old profile bookmark', async
 test('accepts new and replacement Telegram tokens without displaying the saved value', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const clipboardValues = [null, '12345:first-token', '12345', ' 12345:replacement-token ']
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async readText() {
+          const value = clipboardValues.shift()
+          if (value === null) throw new DOMException('Clipboard access denied', 'NotAllowedError')
+          return value ?? ''
+        },
+      },
+    })
+  })
   let connection: { hasBotToken: boolean; chatId: string | null } = {
     hasBotToken: false,
     chatId: null,
@@ -94,21 +106,38 @@ test('accepts new and replacement Telegram tokens without displaying the saved v
   await expect(page.locator('input[type="password"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /(?:show|hide) bot token/i })).toHaveCount(0)
 
-  await botToken.fill('12345:first-token')
-  await chatId.fill('12345')
+  const pasteBotToken = page.getByRole('button', { name: 'Paste bot token' })
+  const pasteChatId = page.getByRole('button', { name: 'Paste chat ID' })
+  await pasteBotToken.click()
+  await expect(
+    page.getByText('Clipboard access is unavailable. Paste directly into the field.'),
+  ).toBeVisible()
+  await expect(botToken).toBeFocused()
+
+  await pasteBotToken.click()
+  await expect(botToken).toHaveValue('12345:first-token')
+  await pasteChatId.click()
+  await expect(chatId).toHaveValue('12345')
+  expect(submitted).toHaveLength(0)
   await page.getByRole('button', { name: 'Save connection' }).click()
   await expect(tokenStatus).toHaveText('Token saved')
   await expect(botToken).toHaveValue('')
   await expect(botToken).toHaveAttribute('placeholder', '••••••')
   await expect(chatId).toHaveValue('')
   await expect(chatId).toHaveAttribute('placeholder', '••••••')
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveAttribute(
+    'data-variant',
+    'destructive',
+  )
 
   await page.getByRole('button', { name: 'Show chat ID' }).click()
   await expect(chatId).toHaveValue('12345')
   await page.getByRole('button', { name: 'Hide chat ID' }).click()
   await expect(chatId).toHaveValue('')
 
-  await botToken.fill('12345:replacement-token')
+  await pasteBotToken.click()
+  await expect(botToken).toHaveValue('12345:replacement-token')
+  expect(submitted).toHaveLength(1)
   await page.getByRole('button', { name: 'Save connection' }).click()
   await expect(botToken).toHaveValue('')
   expect(submitted).toEqual([
