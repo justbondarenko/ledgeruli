@@ -59,9 +59,12 @@ const moreActive = computed(() => moreLinks.some((link) => isNavLinkActive(route
                 </NuxtLink>
               </SheetClose>
             </nav>
-            <SheetFooter class="flex-row items-center justify-between">
-              <span class="font-medium">Appearance</span>
-              <AppearanceToggle />
+            <SheetFooter>
+              <div class="flex items-center justify-between">
+                <span class="font-medium">Appearance</span>
+                <AppearanceToggle />
+              </div>
+              <AppVersion class="self-end text-muted-foreground" />
             </SheetFooter>
           </SheetContent>
         </Sheet>

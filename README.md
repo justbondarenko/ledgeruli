@@ -112,6 +112,9 @@ matching these settings and the host in `NUXT_LEDGERULI_ORIGIN`.
 
 ## Checks
 
+For every change, set the version label in [AppVersion.vue](app/components/AppVersion.vue) to the
+date of the change in `YYYYMMDD` format. Changes made on the same day share the same version.
+
 ```bash
 pnpm lint
 pnpm typecheck
