@@ -1,0 +1,42 @@
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Test artifacts
+test-results
+playwright-report
+blob-report
+
+# Wrangler
+.wrangler
+/wrangler.toml
+
+# Local project notes
+/docs/
+/plans/
+/tasks/
+/AGENTS.md

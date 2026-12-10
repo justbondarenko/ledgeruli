@@ -1,0 +1,43 @@
+name = "ledgeruli"
+main = ".output/server/index.mjs"
+compatibility_date = "2025-07-15"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+# Protect your hostname with Cloudflare Access before enabling this route.
+# routes = [{ pattern = "ledger.example.com", custom_domain = true }]
+
+# Workers Builds (and a bare `wrangler deploy`) runs this before deploying, so
+# .output exists. Without it the deploy fails on a missing entry-point file.
+[build]
+command = "pnpm build"
+
+[assets]
+directory = ".output/public"
+binding = "ASSETS"
+
+# [vars]
+# NUXT_LEDGERULI_ORIGIN = "https://ledger.example.com"
+# DEBUG_ACCESS_ISSUER = "https://your-team.cloudflareaccess.com"
+# DEBUG_ACCESS_AUDIENCE = "your-access-application-audience"
+
+[triggers]
+# Hourly from noon through 23:00 Tbilisi time on each reminder date.
+crons = ["0 8-19 5,10,14 * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ledgeruli-db"
+# Replace this placeholder with your own D1 database ID before deployment.
+database_id = "local"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "ledgeruli-attachments"
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
