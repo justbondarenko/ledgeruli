@@ -14,6 +14,7 @@ export type { CreateRecordValues, StoredAttachment, UpdateRecordValues } from '.
 export { listFilings, markFiled, unmarkFiled } from './filings'
 export type { Filing } from './filings'
 export { claimDeclarationReminder, markDeclarationReminderSent } from './declaration-reminder-log'
+export { getTelegramConnection, saveTelegramConnection } from './telegram-settings'
 export { getMonthlyReport } from './reports'
 export { getAnalyticsOverview } from './analytics'
 export type { AnalyticsOverviewOptions } from './analytics'

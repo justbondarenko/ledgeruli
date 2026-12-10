@@ -27,6 +27,7 @@ pnpm dev
 Open `http://localhost:3000`. D1 and R2 are simulated locally under the gitignored `.wrangler/`
 directory. The `database_id = "local"` placeholder in `wrangler.toml` works for local development.
 A Cloudflare account is required only for a hosted deployment.
+Rerun the local migrations command when an update adds a migration.
 
 ## Self-host on Cloudflare
 
@@ -75,40 +76,26 @@ running `pnpm deploy`. The build token needs permission to write to your D1 data
 
 ## Telegram declaration reminders
 
-The optional Worker schedule starts reminders at noon Tbilisi time on the 5th, 10th, and 14th of
-each month. Each reminder sends the previous month's GEL turnover and tax, including zeroes for
-an empty month. Mark the month filed in Ledgeruli after submitting on RS.ge to stop follow-ups.
+Open **Settings → Notifications** to connect your private Telegram chat.
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and send `/start` in a private chat with it.
    In a trusted local HTTP client, call Telegram's [`getUpdates`](https://core.telegram.org/bots/api#getupdates)
    with the bot token and copy `message.chat.id` from the update where `message.chat.type` is `private`.
-2. Add `NUXT_TELEGRAM_BOT_TOKEN` and `NUXT_TELEGRAM_CHAT_ID` as Worker secrets. Only the configured
-   private chat receives the totals.
-3. Set `NUXT_LEDGERULI_ORIGIN` under `[vars]` in `wrangler.toml` to your HTTPS origin, with no trailing
-   slash or path. The message includes a button for that month's Declaration Assistant when this
-   origin is set.
+2. Enter the bot token and chat ID and select **Save connection**. Select **Disconnect** to remove
+   the saved credentials and stop reminders. To replace a saved token, paste the new one and save.
+3. Use **Send test** beside any of the three reminders. Tests send sample figures by default.
+   Turn on **Use real ledger data** to send the previous month's turnover and tax. Test sends
+   leave filing records and the scheduled reminder log alone.
 
-On reminder dates, the Worker runs hourly from noon through 23:00 Tbilisi time and stops after
-Telegram confirms delivery. If the widget attempt fails, the Worker tries a formatted text message
-with the same amounts and deadline.
+The Worker starts on the 5th (filing opens), 10th (still unfiled), and 14th (due tomorrow) at noon
+Tbilisi time. If delivery fails, it retries hourly through 23:00. If Telegram rejects the widget
+or delivery is unconfirmed, Ledgeruli tries a formatted text message. Each reminder sends the
+previous month's GEL turnover and tax, including zeroes for an empty month. Mark the month filed
+in Ledgeruli after submitting on RS.ge to stop follow-ups.
 
-### Test reminders
-
-For local testing, add the Telegram values to a gitignored `.env` next to `nuxt.config.ts`.
-
-```dotenv
-NUXT_TELEGRAM_BOT_TOKEN=your-bot-token
-NUXT_TELEGRAM_CHAT_ID=your-private-chat-id
-```
-
-Open `http://localhost:3000/debug`. The default test sends dummy figures. To test with local D1
-figures, apply the migrations and turn on **Use real ledger data**. Test sends leave filing records
-and the scheduled reminder log alone.
-
-To enable `/debug` on a hosted instance, add your Access team issuer and application audience under
-`DEBUG_ACCESS_ISSUER` and `DEBUG_ACCESS_AUDIENCE` in `[vars]`. Set `DEBUG_ACCESS_EMAIL` as a Worker
-secret with the owner's sign-in address. The debug page and its APIs require a signed Access token
-matching these settings and the host in `NUXT_LEDGERULI_ORIGIN`.
+Ledgeruli stores the connection in D1 behind the same Cloudflare Access application as the rest of
+the ledger. To include a button for the month's Declaration Assistant, set `NUXT_LEDGERULI_ORIGIN`
+under `[vars]` in `wrangler.toml` to your HTTPS origin, with no trailing slash or path.
 
 ## Checks
 

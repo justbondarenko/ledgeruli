@@ -3,7 +3,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { readBody } from 'h3'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import ProfilePage from '~/pages/profile.vue'
+import SettingsPage from '~/pages/settings.vue'
 
 const storedProfile = {
   legalName: 'Alex Example IE',
@@ -75,7 +75,7 @@ describe('profile page', () => {
   })
 
   it('prefills the stored business details', async () => {
-    const wrapper = await mountSuspended(ProfilePage)
+    const wrapper = await mountSuspended(SettingsPage)
 
     expect(
       (wrapper.get('[data-testid="profile-legalName"]').element as HTMLInputElement).value,
@@ -90,7 +90,7 @@ describe('profile page', () => {
   })
 
   it('lists the bank accounts and marks only the default one', async () => {
-    const wrapper = await mountSuspended(ProfilePage)
+    const wrapper = await mountSuspended(SettingsPage)
 
     expect(wrapper.findAll('[data-testid="bank-account-row"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="default-badge"]')).toHaveLength(1)
@@ -99,7 +99,7 @@ describe('profile page', () => {
 
   it('blocks the save and names the missing field', async () => {
     currentProfile = null
-    const wrapper = await mountSuspended(ProfilePage)
+    const wrapper = await mountSuspended(SettingsPage)
 
     await wrapper.get('form').trigger('submit')
     await flushPromises()
@@ -109,7 +109,7 @@ describe('profile page', () => {
   })
 
   it('sends the edited details, with blank optional fields as null', async () => {
-    const wrapper = await mountSuspended(ProfilePage)
+    const wrapper = await mountSuspended(SettingsPage)
 
     await wrapper.get('[data-testid="profile-city"]').setValue('Batumi')
     await wrapper.get('form').trigger('submit')

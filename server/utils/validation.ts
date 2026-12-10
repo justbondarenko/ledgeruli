@@ -1,7 +1,14 @@
 import { z } from 'zod/v4'
 import type { H3Event } from 'h3'
-import { getRouterParam } from 'h3'
+import { getRequestHeader, getRouterParam, readBody } from 'h3'
 import { apiError } from './api'
+
+export async function readJsonBody(event: H3Event) {
+  if (getRequestHeader(event, 'content-type')?.split(';')[0]?.trim() !== 'application/json') {
+    throw apiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send a JSON request.')
+  }
+  return await readBody<unknown>(event)
+}
 
 const recordIdSchema = z.string().uuid('Record id must be a UUID.')
 

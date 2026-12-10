@@ -249,7 +249,7 @@ test.describe('mobile', () => {
 
     await bar.getByTestId('bottom-nav-more').click()
     const drawer = page.getByRole('dialog', { name: 'More' })
-    await expect(drawer.getByRole('link')).toHaveText(['Clients', 'Analytics', 'Help', 'Profile'])
+    await expect(drawer.getByRole('link')).toHaveText(['Clients', 'Analytics', 'Help', 'Settings'])
     await drawer.getByRole('link', { name: 'Help' }).click()
     await expect(drawer).toBeHidden()
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Help')

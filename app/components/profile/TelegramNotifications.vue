@@ -1,0 +1,308 @@
+<script setup lang="ts">
+import { Eye, EyeOff } from '@lucide/vue'
+import { toast } from 'vue-sonner'
+import {
+  REMINDER_DAYS,
+  telegramConnectionSchema,
+  type ReminderDay,
+  type TelegramConnectionStatus,
+} from '#shared/schemas/telegram'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group'
+import { Switch } from '@/components/ui/switch'
+
+const maskedPlaceholder = '••••••'
+
+const reminderLabels = {
+  5: 'Filing window opens',
+  10: 'Declaration still unfiled',
+  14: 'Declaration due tomorrow',
+} satisfies Record<ReminderDay, string>
+
+const {
+  data: connection,
+  status,
+  refresh,
+} = useLazyFetch<TelegramConnectionStatus>('/api/notifications/telegram')
+const botToken = ref('')
+const chatId = ref('')
+const showChatId = ref(false)
+const chatIdInput = computed({
+  get: () => (showChatId.value ? chatId.value : ''),
+  set: (value: string) => {
+    chatId.value = value
+    showChatId.value = true
+  },
+})
+const errors = ref<{ botToken?: string[]; chatId?: string[] }>({})
+const operation = ref<'save' | 'disconnect' | ReminderDay | null>(null)
+const useLedgerData = ref(false)
+const connected = computed(() => connection.value?.hasBotToken === true)
+const busy = computed(() => operation.value !== null)
+const hasUnsavedChanges = computed(
+  () => Boolean(botToken.value.trim()) || chatId.value.trim() !== (connection.value?.chatId ?? ''),
+)
+const canTest = computed(() => connected.value && !hasUnsavedChanges.value && !busy.value)
+
+watch(
+  connection,
+  (saved) => {
+    if (saved) chatId.value = saved.chatId ?? ''
+    showChatId.value = false
+  },
+  { immediate: true },
+)
+
+async function save() {
+  if (busy.value) return
+  const parsed = telegramConnectionSchema.safeParse({
+    botToken: botToken.value,
+    chatId: chatId.value,
+  })
+  errors.value = parsed.success ? {} : parsed.error.flatten().fieldErrors
+  if (!parsed.success) return
+
+  operation.value = 'save'
+  try {
+    connection.value = await $fetch<TelegramConnectionStatus>('/api/notifications/telegram', {
+      method: 'PUT',
+      body: parsed.data,
+    })
+    botToken.value = ''
+    toast.success('Telegram connection saved.')
+  } catch {
+    toast.error('The Telegram connection could not be saved.')
+  } finally {
+    operation.value = null
+  }
+}
+
+async function disconnect() {
+  if (busy.value) return
+  operation.value = 'disconnect'
+  try {
+    connection.value = await $fetch<TelegramConnectionStatus>('/api/notifications/telegram', {
+      method: 'DELETE',
+    })
+    botToken.value = ''
+    errors.value = {}
+    useLedgerData.value = false
+    toast.success('Telegram reminders turned off.')
+  } catch {
+    toast.error('The Telegram connection could not be removed.')
+  } finally {
+    operation.value = null
+  }
+}
+
+async function sendTest(day: ReminderDay) {
+  if (!canTest.value) return
+  operation.value = day
+  try {
+    await $fetch('/api/notifications/telegram/test', {
+      method: 'POST',
+      body: { day, useLedgerData: useLedgerData.value },
+    })
+    toast.success(`${day}th reminder sent. Check your Telegram chat.`)
+  } catch (error) {
+    const failure = error as { data?: { data?: { error?: { message?: string } } } }
+    toast.error(failure.data?.data?.error?.message ?? 'The test reminder could not be sent.')
+  } finally {
+    operation.value = null
+  }
+}
+</script>
+
+<template>
+  <div class="profile-panels">
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level="2" class="flex items-center gap-sm">
+          <img src="/telegram.svg" alt="" width="24" height="24" class="shrink-0" />
+          Telegram connection
+        </CardTitle>
+        <CardDescription>
+          Create a bot with
+          <a
+            class="underline underline-offset-2"
+            href="https://t.me/BotFather"
+            target="_blank"
+            rel="noopener noreferrer"
+            >@BotFather</a
+          >, then send <code>/start</code> to your bot in a private chat.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div v-if="status === 'error'" class="flex flex-col items-start gap-sm">
+          <p role="alert" class="text-destructive">The Telegram connection could not be loaded.</p>
+          <Button type="button" variant="outline" @click="refresh()">Retry</Button>
+        </div>
+        <p v-else-if="!connection" role="status" class="text-muted-foreground">
+          Loading Telegram settings…
+        </p>
+        <form v-else class="flex flex-col gap-base" autocomplete="off" @submit.prevent="save">
+          <FieldGroup>
+            <Field :data-invalid="Boolean(errors.botToken)">
+              <div class="flex items-center gap-sm">
+                <FieldLabel for="notification-bot-token">Bot token</FieldLabel>
+                <Badge
+                  id="notification-bot-token-status"
+                  :variant="connected ? 'secondary' : 'outline'"
+                  role="status"
+                >
+                  {{ connected ? 'Token saved' : 'No token saved' }}
+                </Badge>
+              </div>
+              <Input
+                id="notification-bot-token"
+                v-model="botToken"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                :placeholder="connected ? maskedPlaceholder : undefined"
+                :disabled="busy"
+                :aria-invalid="Boolean(errors.botToken)"
+                aria-describedby="notification-bot-token-status notification-bot-token-help"
+              />
+              <FieldDescription id="notification-bot-token-help">
+                {{
+                  connected
+                    ? 'Paste a new token to replace the saved one.'
+                    : 'Paste the token from BotFather.'
+                }}
+              </FieldDescription>
+              <FieldError :errors="errors.botToken" />
+            </Field>
+            <Field :data-invalid="Boolean(errors.chatId)">
+              <FieldLabel for="notification-chat-id">Chat ID</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="notification-chat-id"
+                  v-model="chatIdInput"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  :placeholder="!showChatId && chatId ? maskedPlaceholder : undefined"
+                  :disabled="busy"
+                  :aria-invalid="Boolean(errors.chatId)"
+                  aria-describedby="notification-chat-id-help"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-sm"
+                    :aria-label="showChatId ? 'Hide chat ID' : 'Show chat ID'"
+                    aria-controls="notification-chat-id"
+                    :disabled="busy"
+                    @click="showChatId = !showChatId"
+                  >
+                    <EyeOff v-if="showChatId" aria-hidden="true" />
+                    <Eye v-else aria-hidden="true" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldDescription id="notification-chat-id-help">
+                Find <code>message.chat.id</code> in Telegram’s
+                <a
+                  class="underline underline-offset-2"
+                  href="https://core.telegram.org/bots/api#getupdates"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >getUpdates</a
+                >
+                response for your private chat.
+              </FieldDescription>
+              <FieldError :errors="errors.chatId" />
+            </Field>
+          </FieldGroup>
+          <div class="flex flex-wrap justify-end gap-sm">
+            <Button
+              v-if="connected"
+              type="button"
+              variant="outline"
+              :disabled="busy"
+              @click="disconnect"
+            >
+              {{ operation === 'disconnect' ? 'Disconnecting…' : 'Disconnect' }}
+            </Button>
+            <Button type="submit" :disabled="busy || (connected && !hasUnsavedChanges)">
+              {{ operation === 'save' ? 'Saving…' : 'Save connection' }}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level="2">Test declaration reminders</CardTitle>
+        <CardDescription>
+          Reminders start at noon Tbilisi time on the dates below while the previous month’s
+          declaration is unfiled. If delivery fails, Ledgeruli retries hourly through 23:00.
+        </CardDescription>
+      </CardHeader>
+      <CardContent class="flex flex-col gap-5">
+        <ul class="divide-y divide-border border-y">
+          <li
+            v-for="day in REMINDER_DAYS"
+            :key="day"
+            class="flex items-center justify-between gap-sm py-3"
+          >
+            <div class="flex min-w-0 flex-col">
+              <span class="font-medium">{{ reminderLabels[day] }}</span>
+              <span class="text-sm text-muted-foreground">{{ day }}th of each month</span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="shrink-0"
+              :aria-label="`Send test for the ${day}th`"
+              :disabled="!canTest"
+              @click="sendTest(day)"
+            >
+              {{ operation === day ? 'Sending…' : 'Send test' }}
+            </Button>
+          </li>
+        </ul>
+        <Field orientation="horizontal">
+          <Switch
+            id="notification-use-ledger"
+            v-model="useLedgerData"
+            :disabled="!canTest"
+            aria-describedby="notification-test-data-help"
+          />
+          <div>
+            <FieldLabel for="notification-use-ledger">Use real ledger data</FieldLabel>
+            <FieldDescription id="notification-test-data-help">
+              {{
+                useLedgerData
+                  ? 'Tests send the previous month’s turnover and tax.'
+                  : 'Tests send sample turnover and tax amounts.'
+              }}
+            </FieldDescription>
+          </div>
+        </Field>
+        <p
+          v-if="(!connected || hasUnsavedChanges) && connection"
+          class="text-sm text-muted-foreground"
+        >
+          {{
+            connected
+              ? 'Save your changes to send a test.'
+              : 'Save a Telegram connection to send a test.'
+          }}
+        </p>
+      </CardContent>
+    </Card>
+  </div>
+</template>

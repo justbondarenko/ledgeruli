@@ -1,14 +1,15 @@
+import { REMINDER_DAYS, type ReminderDay, type TelegramConnection } from '#shared/schemas/telegram'
 import {
   DEADLINE_DAY,
   declarationStatus,
   previousPeriod,
   tbilisiToday,
-  WINDOW_OPENS_DAY,
 } from '#shared/utils/declaration'
 import { multiplyDecimals } from '#shared/utils/decimal'
 import {
   claimDeclarationReminder,
   getMonthlyReport,
+  getTelegramConnection,
   listFilings,
   markDeclarationReminderSent,
 } from '../db'
@@ -16,15 +17,8 @@ import { apiError } from '../utils/api'
 import type { D1Database } from '../utils/bindings'
 import {
   buildDeclarationReminderPayloads,
-  type ReminderDay,
   type ReminderDetails,
 } from '../utils/declaration-reminder-payloads'
-
-interface TelegramConfig {
-  telegramBotToken: string
-  telegramChatId: string | number
-  ledgeruliOrigin?: string
-}
 
 interface TelegramDelivery {
   token: string
@@ -34,17 +28,19 @@ interface TelegramDelivery {
 type ReminderPayloads = ReturnType<typeof buildDeclarationReminderPayloads>
 
 export async function sendDeclarationReminder(
-  config: TelegramConfig,
+  ledgeruliOrigin: string | undefined,
   db: D1Database | undefined,
   scheduledAt: Date,
 ) {
   const status = declarationStatus(scheduledAt)
   if (!status?.windowOpen) return
 
-  const day = DEADLINE_DAY - status.daysLeft
-  if (day !== WINDOW_OPENS_DAY && day !== 10 && day !== 14) return
+  const day = REMINDER_DAYS.find((day) => day === DEADLINE_DAY - status.daysLeft)
+  if (!day) return
 
-  if (!config.telegramBotToken && !config.telegramChatId) {
+  if (!db) throw new Error('Telegram declaration reminders require the D1 binding.')
+  const connection = await getTelegramConnection(db)
+  if (!connection) {
     console.info('[TELEGRAM] Reminder skipped', {
       period: status.period,
       day,
@@ -52,7 +48,6 @@ export async function sendDeclarationReminder(
     })
     return
   }
-  if (!db) throw new Error('Telegram declaration reminders require the D1 binding.')
   if ((await listFilings(db)).some((filing) => filing.period === status.period)) {
     console.info('[TELEGRAM] Reminder skipped', {
       period: status.period,
@@ -75,7 +70,8 @@ export async function sendDeclarationReminder(
   }
 
   await deliverDeclarationReminder(
-    config,
+    connection,
+    ledgeruliOrigin,
     { period: status.period, deadline: status.deadline, day },
     db,
   )
@@ -84,19 +80,32 @@ export async function sendDeclarationReminder(
 }
 
 export async function sendTestDeclarationReminder(
-  config: TelegramConfig,
+  ledgeruliOrigin: string | undefined,
   day: ReminderDay,
-  db?: D1Database,
+  db: D1Database,
+  useLedgerData: boolean,
   now = new Date(),
 ) {
+  const connection = await getTelegramConnection(db)
+  if (!connection) {
+    throw apiError(409, 'TELEGRAM_NOT_CONFIGURED', 'Save your Telegram connection first.')
+  }
+
   const month = tbilisiToday(now).slice(0, 7)
   const period = previousPeriod(month)
   const deadline = `${month}-${DEADLINE_DAY}`
-  await deliverDeclarationReminder(config, { period, deadline, day }, db, true)
+  await deliverDeclarationReminder(
+    connection,
+    ledgeruliOrigin,
+    { period, deadline, day },
+    useLedgerData ? db : undefined,
+    true,
+  )
 }
 
 async function deliverDeclarationReminder(
-  config: TelegramConfig,
+  { botToken: token, chatId }: TelegramConnection,
+  origin: string | undefined,
   reminder: ReminderDetails,
   db?: D1Database,
   test = false,
@@ -104,15 +113,6 @@ async function deliverDeclarationReminder(
   const { period, day } = reminder
   const context: TelegramDelivery['context'] = { period, day, test }
   console.info('[TELEGRAM] Reminder starting', context)
-  const token = config.telegramBotToken
-  const chatId = String(config.telegramChatId)
-  if (typeof token !== 'string' || !token || !/^[1-9]\d*$/.test(chatId)) {
-    throw apiError(
-      503,
-      'TELEGRAM_NOT_CONFIGURED',
-      'Set NUXT_TELEGRAM_BOT_TOKEN and NUXT_TELEGRAM_CHAT_ID to a bot token and numeric private chat ID.',
-    )
-  }
 
   console.info('[TELEGRAM] Reminder building payload', {
     ...context,
@@ -126,8 +126,8 @@ async function deliverDeclarationReminder(
     reminder,
     report,
     chatId,
-    test && !db,
-    config.ledgeruliOrigin,
+    test ? (db ? 'ledger' : 'dummy') : undefined,
+    origin,
   )
   const delivery = { token, context }
 

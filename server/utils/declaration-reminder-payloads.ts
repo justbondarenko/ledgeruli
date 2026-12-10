@@ -1,3 +1,4 @@
+import type { ReminderDay } from '#shared/schemas/telegram'
 import { WINDOW_OPENS_DAY } from '#shared/utils/declaration'
 
 const reminders = {
@@ -5,7 +6,6 @@ const reminders = {
   10: { icon: '🔔', title: 'declaration still unfiled' },
   14: { icon: '⚠️', title: 'declaration due tomorrow' },
 } as const
-export type ReminderDay = keyof typeof reminders
 
 export interface ReminderDetails {
   period: string
@@ -33,7 +33,7 @@ export function buildDeclarationReminderPayloads(
   { period, deadline, day }: ReminderDetails,
   report: { totalGel: string; taxDueGel: string },
   chatId: string,
-  dummy: boolean,
+  test: 'dummy' | 'ledger' | undefined,
   origin?: string,
 ) {
   const month = monthFormat.format(new Date(`${period}-01T00:00:00Z`))
@@ -46,7 +46,7 @@ export function buildDeclarationReminderPayloads(
   const turnoverLabel = '💰 Turnover;'
   const taxLabel = '🧾 Tax due (1%);'
   const deadlineLine = `📅 Deadline: ${due}`
-  const dummyNote = dummy ? '\n(dummy)' : ''
+  const testNote = test ? `\nTest reminder (${test === 'dummy' ? 'dummy' : 'ledger data'})` : ''
   const declarationUrl = origin ? URL.parse('/declaration-assistant', origin) : null
   const link = declarationUrl?.protocol === 'https:' && declarationUrl.origin === origin
   declarationUrl?.searchParams.set('month', period)
@@ -61,7 +61,7 @@ export function buildDeclarationReminderPayloads(
   return {
     widget: {
       ...common,
-      caption: `${deadlineLine}${dummyNote}`,
+      caption: `${deadlineLine}${testNote}`,
       html: `<style>
   .summary { padding: 12px; border-radius: 10px; background: var(--tg-theme-secondary-bg-color); overflow-wrap: anywhere; }
   .urgent { border-top: 3px solid var(--tg-theme-destructive-text-color); }
@@ -81,7 +81,7 @@ export function buildDeclarationReminderPayloads(
     text: {
       ...common,
       parse_mode: 'HTML',
-      text: `<b>${headline}</b>\n\n${turnoverLabel} <b>${turnover}</b>\n${taxLabel} <b>${tax}</b>\n\n${urgent ? `<b>${deadlineLine}</b>` : deadlineLine}${dummyNote}`,
+      text: `<b>${headline}</b>\n\n${turnoverLabel} <b>${turnover}</b>\n${taxLabel} <b>${tax}</b>\n\n${urgent ? `<b>${deadlineLine}</b>` : deadlineLine}${testNote}`,
     },
   }
 }
