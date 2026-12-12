@@ -27,7 +27,12 @@ const kind = computed(() => {
       <Skeleton v-if="!section" class="h-10 w-full max-w-md" />
       <ListSkeleton :kind="kind" :has-eur="hasEur" />
     </template>
-    <div v-else-if="kind === 'home' || kind === 'client'" class="grid gap-lg lg:grid-cols-[2fr_1fr]">
+    <BentoGrid v-else-if="kind === 'home'">
+      <BentoGridCard v-for="i in 2" :key="i" :cols="2">
+        <Skeleton class="h-40 rounded-2xl" />
+      </BentoGridCard>
+    </BentoGrid>
+    <div v-else-if="kind === 'client'" class="grid gap-lg lg:grid-cols-[2fr_1fr]">
       <div class="grid gap-md">
         <Skeleton class="h-8 w-2/5" />
         <Skeleton v-for="i in 3" :key="i" class="h-16 w-full" />

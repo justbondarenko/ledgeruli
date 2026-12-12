@@ -14,7 +14,6 @@ const props = withDefaults(
     windowLabel?: string
     compact?: boolean
     summary?: boolean
-    featured?: boolean
     to?: string
     warningNote?: string
     exceededNote?: string
@@ -24,7 +23,6 @@ const props = withDefaults(
     windowLabel: undefined,
     compact: false,
     summary: false,
-    featured: false,
     to: undefined,
     warningNote: undefined,
     exceededNote: undefined,
@@ -32,7 +30,6 @@ const props = withDefaults(
   },
 )
 
-const inlinePercent = computed(() => props.featured && !props.compact)
 const fillPercent = computed(() => {
   const numeric = Number(props.threshold.percentUsed)
   if (Number.isNaN(numeric) || numeric <= 0) return 0
@@ -83,7 +80,7 @@ const resolvedWindow = computed(
     :class="{
       'is-compact': compact,
       'is-summary': summary,
-      'is-featured': featured,
+      'is-featured': !compact || $slots.background,
       'has-mesh': $slots.background,
     }"
     :data-severity="threshold.severity"
@@ -91,15 +88,15 @@ const resolvedWindow = computed(
   >
     <slot name="background" />
     <div class="threshold-head">
-      <div class="min-w-0">
-        <div v-if="!summary" class="threshold-eyebrow">
-          <span>{{ resolvedWindow }}</span>
+      <div class="threshold-heading">
+        <h2 class="threshold-title">{{ title }}</h2>
+        <template v-if="!summary">
+          <span class="threshold-window">{{ resolvedWindow }}</span>
           <span class="threshold-status" data-testid="threshold-status">
             <component :is="statusMeta.icon" :size="14" aria-hidden="true" />
             {{ statusMeta.label }}
           </span>
-        </div>
-        <h2 class="threshold-title">{{ title }}</h2>
+        </template>
       </div>
       <NuxtLink
         v-if="to"
@@ -117,11 +114,12 @@ const resolvedWindow = computed(
       <div class="threshold-used" data-testid="threshold-used">
         <MoneyValue motion="enter" :amount="threshold.usedGel" currency="GEL" :compact="compact" />
         <span class="threshold-limit">
-          / <MoneyValue :amount="threshold.limitGel" currency="GEL" :compact="compact" />
+          {{ compact ? '/ ' : 'of ' }}
+          <MoneyValue :amount="threshold.limitGel" currency="GEL" :compact="compact" />
         </span>
       </div>
       <span
-        v-if="!inlinePercent"
+        v-if="compact"
         v-row-change="String(threshold.percentUsed)"
         class="threshold-percent tabular-nums"
         data-testid="threshold-percent"
@@ -133,7 +131,7 @@ const resolvedWindow = computed(
     <div
       ref="track"
       class="threshold-track"
-      :class="{ 'has-percent': inlinePercent }"
+      :class="{ 'has-percent': !compact }"
       role="progressbar"
       :aria-label="title"
       :aria-valuenow="ariaValueNow"
@@ -147,7 +145,7 @@ const resolvedWindow = computed(
         :style="{ width: `${fillPercent}%` }"
       >
         <span
-          v-if="inlinePercent"
+          v-if="!compact"
           class="track-percent tabular-nums"
           data-testid="threshold-percent"
           aria-hidden="true"
@@ -158,17 +156,15 @@ const resolvedWindow = computed(
     </div>
 
     <div v-if="!summary" class="threshold-foot">
-      <span class="text-label-md text-muted-foreground">
-        Left before limit:
+      <p v-if="compact || threshold.severity !== 'exceeded' || !activeNote">
+        <template v-if="compact">Left before limit: </template>
         <strong class="font-medium text-foreground tabular-nums" data-testid="threshold-remaining">
           <MoneyValue motion="enter" :amount="threshold.remainingGel" currency="GEL" />
         </strong>
-      </span>
+        <template v-if="!compact"> remaining</template>
+      </p>
+      <p v-if="activeNote && !compact" data-testid="threshold-note">{{ activeNote }}</p>
     </div>
-
-    <p v-if="activeNote && !compact" class="threshold-note" data-testid="threshold-note">
-      {{ activeNote }}
-    </p>
   </section>
 </template>
 
@@ -176,16 +172,25 @@ const resolvedWindow = computed(
 .threshold-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  gap: 14px;
-  padding: 24px;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 24px);
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--card);
 }
+.threshold-card.is-featured {
+  border-color: transparent;
+  background: linear-gradient(115deg, #2e3399, #494fdf);
+  color: white;
+}
+.threshold-card.is-featured[data-severity='warning']:not(.has-mesh) {
+  background: linear-gradient(115deg, #7c3f00, #a85800);
+}
+.threshold-card.is-featured[data-severity='exceeded']:not(.has-mesh) {
+  background: linear-gradient(115deg, #841b2c, #b3263d);
+}
 .threshold-card.is-compact {
-  height: auto;
-  gap: 12px;
+  padding: 24px;
 }
 .threshold-card.is-summary {
   gap: 8px;
@@ -219,27 +224,43 @@ const resolvedWindow = computed(
   justify-content: space-between;
   gap: 12px;
 }
-.threshold-eyebrow {
-  display: flex;
-  flex-wrap: wrap;
+.threshold-heading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
-  font-size: 12px;
+  gap: 4px 8px;
+  font-size: 13px;
+}
+.threshold-window {
+  grid-column: 1;
   color: var(--muted-foreground);
-  margin-bottom: 4px;
 }
 .threshold-status {
+  grid-area: 1 / 2;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
   font-weight: 560;
-  color: var(--muted-foreground);
+  background: rgb(255 255 255 / 14%);
 }
-.threshold-card[data-severity='warning'] .threshold-status {
-  color: var(--warning);
+.is-compact .threshold-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
 }
-.threshold-card[data-severity='exceeded'] .threshold-status {
-  color: var(--destructive);
+.is-compact .threshold-title {
+  order: 1;
+  width: 100%;
+}
+.is-compact .threshold-status {
+  padding: 0;
+  background: transparent;
 }
 .threshold-title {
   font-size: 20px;
@@ -269,12 +290,17 @@ const resolvedWindow = computed(
   gap: 8px;
 }
 .threshold-used {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
   font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.1;
   font-weight: 540;
   letter-spacing: -0.045em;
 }
 .threshold-limit {
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 450;
   letter-spacing: -0.01em;
@@ -287,12 +313,6 @@ const resolvedWindow = computed(
   border-radius: 999px;
   background: var(--muted);
   color: var(--foreground);
-}
-.threshold-card[data-severity='warning'] .threshold-percent {
-  color: var(--warning);
-}
-.threshold-card[data-severity='exceeded'] .threshold-percent {
-  color: var(--destructive);
 }
 .threshold-track {
   height: 9px;
@@ -308,16 +328,16 @@ const resolvedWindow = computed(
   transform-origin: left center;
   transition: width var(--motion-number-update-duration) var(--ease-studio), background-color var(--motion-control);
 }
-.threshold-card.is-featured .threshold-track.has-percent {
-  height: 24px;
+.threshold-track.has-percent {
+  height: 22px;
   isolation: isolate;
   background: rgb(0 0 0 / 22%);
 }
 .has-percent .threshold-fill {
   position: relative;
+  background: white;
 }
-/* Follow the fill edge, but always leave room for the label inside the track.
-   The digits stay dark on white and light on the unfilled portion. */
+/* Keep the percentage inside the track even when the fill is narrower than its label. */
 .track-percent {
   position: absolute;
   inset: 0 auto 0 0;
@@ -328,7 +348,8 @@ const resolvedWindow = computed(
   white-space: nowrap;
   font-size: 13px;
   font-weight: 650;
-  line-height: 24px;
+  line-height: 22px;
+  /* Invert the text over the white fill when a short bar crosses the label. */
   color: white;
   mix-blend-mode: difference;
 }
@@ -353,80 +374,40 @@ const resolvedWindow = computed(
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-.threshold-card[data-severity='warning'] .threshold-fill {
-  background: var(--warning);
-}
-.threshold-card[data-severity='exceeded'] .threshold-fill {
-  background: var(--destructive);
-}
 .threshold-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.threshold-note {
-  margin-top: auto;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--muted);
+  display: grid;
+  gap: 4px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
 }
 
-/* Status-colorized hero variant for top-row threshold cards on /analytics */
-.threshold-card.is-featured {
-  border-color: transparent;
-  background: linear-gradient(115deg, #2e3399, #494fdf);
-  color: #fff;
-}
-.threshold-card.is-featured:not(.is-compact) {
-  height: auto;
-  gap: 8px;
-  padding: 16px 20px;
-}
-/* Keep the progress tracks aligned when only one card has a warning. */
-.threshold-card.is-featured:not(.is-compact) .threshold-foot {
-  flex: 1;
-}
-.threshold-card.is-featured[data-severity='warning'] {
-  background: linear-gradient(115deg, #7c3f00, #a85800);
-}
-.threshold-card.is-featured[data-severity='exceeded'] {
-  background: linear-gradient(115deg, #841b2c, #b3263d);
-}
-.threshold-card.is-featured .threshold-eyebrow,
-.threshold-card.is-featured .threshold-limit,
-.threshold-card.is-featured .threshold-foot > span {
+.is-featured .threshold-window,
+.is-featured .threshold-limit,
+.is-featured .threshold-foot {
   color: rgb(255 255 255 / 80%);
 }
-.threshold-card.is-featured .threshold-status,
-.threshold-card.is-featured .threshold-foot strong {
-  color: #fff;
+.is-featured .threshold-foot strong {
+  color: white;
 }
-.threshold-card.is-featured .threshold-percent {
-  background: rgb(255 255 255 / 18%);
-  color: #fff;
-}
-.threshold-card.is-featured .threshold-track {
-  background: rgb(255 255 255 / 24%);
-}
-.threshold-card.is-featured .threshold-fill {
-  background: #fff;
-}
-.threshold-card.is-featured .threshold-note {
-  margin-top: 0;
-  padding: 8px 12px;
-  background: rgb(0 0 0 / 20%);
-  color: rgb(255 255 255 / 94%);
-}
+
+/* Home keeps its mesh when the annual limit needs attention. */
 .threshold-card.has-mesh {
   --threshold-mesh-hue: 170deg;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   background: #231407;
+}
+.has-mesh .threshold-percent {
+  background: rgb(255 255 255 / 18%);
+  color: white;
+}
+.has-mesh .threshold-track {
+  background: rgb(255 255 255 / 24%);
+}
+.has-mesh .threshold-fill {
+  background: white;
 }
 .threshold-card.has-mesh[data-severity='exceeded'] {
   --threshold-mesh-hue: 130deg;

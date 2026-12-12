@@ -93,23 +93,21 @@ function onYearSelect(value: unknown) {
     >
       <template #annual-limit>
         <ThresholdProgressCard
-          :title="`${data.selectedYear} 1% tax limit`"
+          title="1% tax limit"
           :threshold="data.thresholds.sbs500k"
           :window-label="`Jan – Dec ${data.selectedYear}`"
-          featured
-          warning-note="Getting close to ₾ 500,000 this year. Income above ₾ 500,000 is taxed at 3% instead of 1%."
-          exceeded-note="Over ₾ 500,000 this year — income above this limit is taxed at 3%. Check in with your accountant."
+          warning-note="Income above this limit is taxed at 3% instead of 1%."
+          exceeded-note="Income above this limit is taxed at 3%. Check in with your accountant."
           test-id="sbs-threshold-card"
         />
       </template>
       <template #vat-limit>
         <ThresholdProgressCard
-          title="100k GEL VAT limit"
+          title="VAT limit"
           :threshold="data.thresholds.vat100k"
           window-label="Last 12 months"
-          featured
-          warning-note="Getting close to ₾ 100,000 in the last 12 months. Message your accountant so your foreign client income stays exempt from Georgian VAT."
-          exceeded-note="Reached ₾ 100,000 in the last 12 months. Message your accountant to confirm your VAT setup."
+          warning-note="Ask your accountant about VAT exemptions for foreign client income."
+          exceeded-note="Message your accountant to confirm your VAT setup."
           test-id="vat-threshold-card"
         />
       </template>

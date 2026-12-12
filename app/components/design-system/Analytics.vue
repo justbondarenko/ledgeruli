@@ -116,18 +116,16 @@ const fx = {
           title="Sample annual turnover"
           :threshold="threshold"
           window-label="Jan – Dec 2027"
-          featured
-          warning-note="Getting close to ₾ 500,000 this year. Income above ₾ 500,000 is taxed at 3% instead of 1%."
-          exceeded-note="Over ₾ 500,000 this year — income above this limit is taxed at 3%. Check in with your accountant."
+          warning-note="Income above this limit is taxed at 3% instead of 1%."
+          exceeded-note="Income above this limit is taxed at 3%. Check in with your accountant."
         />
       </template>
       <template #vat-limit>
         <AnalyticsThresholdProgressCard
-          title="100k GEL VAT limit"
+          title="VAT limit"
           :threshold="vatThreshold"
           window-label="Last 12 months"
-          featured
-          exceeded-note="Reached ₾ 100,000 in the last 12 months. Message your accountant to confirm your VAT setup."
+          exceeded-note="Message your accountant to confirm your VAT setup."
         />
       </template>
       <template #totals>

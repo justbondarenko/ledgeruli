@@ -4,7 +4,7 @@ defineProps<{ minRowHeight?: number }>()
 
 <template>
   <div class="bento-container">
-    <div class="bento-grid gap-base" :style="{ '--row-min': (minRowHeight ?? 0) + 'px' }">
+    <div class="bento-grid gap-4 md:gap-6" :style="{ '--row-min': (minRowHeight ?? 0) + 'px' }">
       <slot />
     </div>
   </div>

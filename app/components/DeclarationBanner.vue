@@ -64,7 +64,6 @@ async function setFiled() {
     :data-severity="status?.severity"
     data-testid="declaration-banner"
   >
-    <template #title><AnimatedNumber :value="headline" /></template>
     <template #context>
       <template v-if="filings.data.value">
         <span>{{ formatPeriod(filing.period) }} declaration</span>
