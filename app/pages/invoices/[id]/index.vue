@@ -4,7 +4,6 @@ import {
   Ban,
   BanknoteArrowDown,
   Copy,
-  Ellipsis,
   Pencil,
   Printer,
   Send,
@@ -15,6 +14,7 @@ import {
 import { useMediaQuery } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
 import type { Invoice } from '#shared/schemas/invoice'
 import { canEdit, canTransition } from '#shared/utils/invoice'
 import { formatDate } from '#shared/utils/dates'
@@ -28,7 +28,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
   Dialog,
@@ -36,7 +35,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog'
 
 const route = useRoute()
@@ -91,25 +89,32 @@ function apiMessage(error: unknown, fallback: string) {
   return payload.data?.data?.error?.message ?? fallback
 }
 
+const confirmingDelete = ref(false)
 async function confirmDelete() {
+  confirmingDelete.value = true
   try {
     await $fetch(`/api/invoices/${id}`, { method: 'DELETE' })
-    toast.success('Draft deleted.')
+    showDeleteToast('Draft deleted.')
     await navigateTo('/invoices')
   } catch (error) {
     toast.error(apiMessage(error, 'The invoice could not be deleted.'))
     deleting.value = false
+  } finally {
+    confirmingDelete.value = false
   }
 }
 
+const confirmingUnpay = ref(false)
 async function confirmUnpay() {
+  confirmingUnpay.value = true
   try {
     await $fetch(`/api/invoices/${id}/unpay`, { method: 'POST' })
-    toast.success('Payment undone, and the ledger record removed.')
+    showSuccessToast('Payment undone, and the ledger record removed.')
     await refresh()
   } catch (error) {
     toast.error(apiMessage(error, 'The payment could not be undone.'))
   } finally {
+    confirmingUnpay.value = false
     unpaying.value = false
   }
 }
@@ -119,7 +124,7 @@ async function duplicate() {
   duplicating.value = true
   try {
     const copy = await $fetch<Invoice>(`/api/invoices/${id}/duplicate`, { method: 'POST' })
-    toast.success('Copied into a new draft.')
+    showSuccessToast('Copied into a new draft.')
     await navigateTo(`/invoices/${copy.id}/edit`)
   } catch (error) {
     toast.error(apiMessage(error, 'The invoice could not be duplicated.'))
@@ -187,11 +192,13 @@ async function duplicate() {
           </Button>
 
           <DropdownMenu v-if="narrow">
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="lg" data-testid="invoice-more-actions">
-                <Ellipsis />More actions
-              </Button>
-            </DropdownMenuTrigger>
+            <ActionMenuTrigger
+              expanded-label
+              label="More actions"
+              :pending="duplicating"
+              pending-label="Duplicating invoice…"
+              data-testid="invoice-more-actions"
+            />
             <DropdownMenuContent align="end" class="min-w-[168px]">
               <DropdownMenuItem
                 v-for="action in documentActions"
@@ -206,17 +213,37 @@ async function duplicate() {
             </DropdownMenuContent>
           </DropdownMenu>
           <div v-else role="group" aria-label="Document actions" class="flex flex-wrap gap-2">
-            <Button
-              v-for="action in documentActions"
-              :key="action.key"
-              size="lg"
-              :variant="action.destructive ? 'destructive' : 'outline'"
-              :disabled="action.disabled"
-              :data-testid="`invoice-${action.key}`"
-              @click="action.run()"
-            >
-              <component :is="action.icon" />{{ action.label }}
-            </Button>
+            <template v-for="action in documentActions" :key="action.key">
+              <ActionButton
+                v-if="action.key === 'duplicate'"
+                size="lg"
+                variant="outline"
+                :label="action.label"
+                :icon="action.icon"
+                :loading="duplicating"
+                pending-label="Duplicating…"
+                data-testid="invoice-duplicate"
+                @click="action.run()"
+              />
+              <ActionButton
+                v-else-if="action.key === 'print'"
+                action="download"
+                :label="action.label"
+                size="lg"
+                variant="outline"
+                data-testid="invoice-print"
+                @click="action.run()"
+              />
+              <Button
+                v-else
+                size="lg"
+                :variant="action.destructive ? 'destructive' : 'outline'"
+                :data-testid="`invoice-${action.key}`"
+                @click="action.run()"
+              >
+                <component :is="action.icon" />{{ action.label }}
+              </Button>
+            </template>
           </div>
         </div>
       </template>
@@ -282,7 +309,7 @@ async function duplicate() {
     <Dialog :open="unpaying" @update:open="(value) => (unpaying = value)">
       <DialogContent class="sm:max-w-[425px]" data-testid="unpay-dialog">
         <DialogHeader>
-          <DialogTitle>Undo this payment?</DialogTitle>
+          <DangerTitle :pending="confirmingUnpay">Undo this payment?</DangerTitle>
           <DialogDescription>
             The ledger record for
             <MoneyValue
@@ -293,15 +320,21 @@ async function duplicate() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-sm sm:gap-0">
-          <Button type="button" variant="outline" @click="unpaying = false">Cancel</Button>
-          <Button
-            type="button"
+          <ActionButton
+            action="cancel"
+            label="Cancel"
+            variant="outline"
+            :disabled="confirmingUnpay"
+            @click="unpaying = false"
+          />
+          <ActionButton
             variant="destructive"
+            label="Undo payment"
+            :loading="confirmingUnpay"
+            pending-label="Undoing…"
             data-testid="confirm-unpay"
             @click="confirmUnpay"
-          >
-            Undo payment
-          </Button>
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -309,22 +342,29 @@ async function duplicate() {
     <Dialog :open="deleting" @update:open="(value) => (deleting = value)">
       <DialogContent class="sm:max-w-[425px]" data-testid="delete-invoice-dialog">
         <DialogHeader>
-          <DialogTitle>Delete draft</DialogTitle>
+          <DangerTitle :pending="confirmingDelete">Delete draft</DangerTitle>
           <DialogDescription>
             Delete this draft for {{ invoice.client.legalName }}? It has no number yet, so nothing
             in the sequence is lost.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-sm sm:gap-0">
-          <Button type="button" variant="outline" @click="deleting = false">Cancel</Button>
-          <Button
-            type="button"
+          <ActionButton
+            action="cancel"
+            label="Cancel"
+            variant="outline"
+            :disabled="confirmingDelete"
+            @click="deleting = false"
+          />
+          <ActionButton
             variant="destructive"
+            action="delete"
+            label="Delete"
+            :loading="confirmingDelete"
+            pending-label="Deleting…"
             data-testid="confirm-delete-invoice"
             @click="confirmDelete"
-          >
-            Delete
-          </Button>
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

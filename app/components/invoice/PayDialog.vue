@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Invoice } from '#shared/schemas/invoice'
 import type { Currency, LedgerRecord } from '#shared/schemas/record'
 import { invoicePaySchema } from '#shared/schemas/invoice'
@@ -8,7 +9,6 @@ import { formatCurrency } from '#shared/utils/currency'
 import { todayIso } from '#shared/utils/dates'
 import { multiplyDecimals } from '#shared/utils/decimal'
 import DatePicker from '@/components/DatePicker.vue'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -105,7 +105,7 @@ async function confirm() {
       `/api/invoices/${props.invoice.id}/pay`,
       { method: 'POST', body: parsed.data },
     )
-    toast.success('Marked paid, and added to the ledger.')
+    showSuccessToast('Marked paid, and added to the ledger.')
     emit('paid', invoice)
     emit('update:open', false)
   } catch (error) {
@@ -191,17 +191,20 @@ async function confirm() {
       </div>
 
       <DialogFooter class="gap-sm sm:gap-0">
-        <Button
-          type="button"
+        <ActionButton
+          action="cancel"
+          label="Cancel"
           variant="outline"
           :disabled="saving"
           @click="emit('update:open', false)"
-        >
-          Cancel
-        </Button>
-        <Button type="button" :disabled="saving" data-testid="confirm-pay" @click="confirm">
-          {{ saving ? 'Recording…' : 'Mark paid' }}
-        </Button>
+        />
+        <ActionButton
+          label="Mark paid"
+          :loading="saving"
+          pending-label="Recording…"
+          data-testid="confirm-pay"
+          @click="confirm"
+        />
       </DialogFooter>
     </DialogContent>
   </Dialog>
