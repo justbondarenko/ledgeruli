@@ -54,7 +54,7 @@
   transition:
     max-height var(--motion-shift),
     margin-block var(--motion-shift),
-    opacity 160ms;
+    opacity var(--motion-control);
 }
 [data-slot='sidebar-menu'] {
   gap: 4px;
@@ -75,8 +75,8 @@
     padding-inline var(--motion-shift),
     margin-inline-start var(--motion-shift),
     gap var(--motion-shift),
-    color 160ms,
-    background-color 160ms;
+    color var(--motion-control),
+    background-color var(--motion-control);
 }
 [data-sidebar='menu-button'] span {
   flex: 1;
@@ -84,7 +84,7 @@
 }
 [data-sidebar='menu-button'] span,
 [data-slot='sidebar-header'] .brand span {
-  transition: opacity 160ms;
+  transition: opacity var(--motion-control);
 }
 [data-sidebar='menu-button'] svg {
   width: 18px;
@@ -108,7 +108,7 @@
   height: 5px;
   border-radius: 50%;
   background: #9297ff;
-  transition: opacity 160ms;
+  transition: opacity var(--motion-control);
 }
 [data-slot='sidebar-footer'] {
   padding-bottom: 16px;
@@ -272,7 +272,9 @@
 }
 .workspace-content > * {
   min-width: 0;
-  animation: fade-up 220ms var(--ease-studio);
+  @media screen and (prefers-reduced-motion: no-preference) {
+    animation: fade-up var(--motion-page);
+  }
 }
 .skip-link {
   position: fixed;
@@ -679,6 +681,9 @@
   }
 }
 
+.component-gallery h2[id] {
+  scroll-margin-top: 80px;
+}
 .component-gallery > section {
   padding-bottom: 28px;
   border-bottom: 1px solid var(--border);

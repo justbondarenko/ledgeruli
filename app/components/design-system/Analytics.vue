@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { Coins, RotateCcw } from '@lucide/vue'
+import type {
+  AnalyticsMonthBucket,
+  ThresholdSeverity,
+  ThresholdStatus,
+} from '#shared/schemas/analytics'
+import { addDecimals, multiplyDecimals } from '#shared/utils/decimal'
+import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+
+const replay = ref(0)
+const level = ref<ThresholdSeverity>('normal')
+const thresholds = {
+  normal: { usedGel: '120000', remainingGel: '380000', percentUsed: '24' },
+  warning: { usedGel: '425000', remainingGel: '75000', percentUsed: '85' },
+  exceeded: { usedGel: '510000', remainingGel: '0', percentUsed: '102' },
+}
+const threshold = computed<ThresholdStatus>(() => ({
+  ...thresholds[level.value],
+  severity: level.value,
+  limitGel: '500000',
+  windowStart: '2027-01-01',
+  windowEnd: '2027-12-31',
+}))
+
+const months = Array.from({ length: 16 }, (_, index): AnalyticsMonthBucket => {
+  const month = new Date(Date.UTC(2026, 8 + index, 1)).toISOString().slice(0, 7)
+  const totalUsd = ['100', '600', '400', '800'][index % 4]!
+  const totalEur = '100'
+  const effectiveUsdRate = ['2.65', '2.70', '2.75', '2.70'][index % 4]!
+  const effectiveEurRate = ['3.10', '3.05', '3.10', '3.15'][index % 4]!
+  const totalGel = addDecimals(
+    multiplyDecimals(totalUsd, effectiveUsdRate),
+    multiplyDecimals(totalEur, effectiveEurRate),
+  )
+  return {
+    month,
+    totalUsd,
+    totalEur,
+    effectiveUsdRate,
+    effectiveEurRate,
+    totalGel,
+    taxDueGel: multiplyDecimals(totalGel, '0.01'),
+    filed: index < 10,
+    transactionCount: 2,
+  }
+})
+const rolling = months.slice(0, 12)
+const year = months.slice(4)
+const fx = {
+  usd: { weightedAvgRate: '2.707895', minRate: '2.65', maxRate: '2.75', latestRate: '2.70' },
+  eur: { weightedAvgRate: '3.10', minRate: '3.05', maxRate: '3.15', latestRate: '3.15' },
+}
+</script>
+
+<template>
+  <section aria-labelledby="s-analytics" class="flex flex-col gap-base">
+    <h2 id="s-analytics" class="text-heading-md">Banners, totals and charts</h2>
+    <p class="text-body-sm text-muted-foreground">
+      Sample figures only. Chart links open the corresponding month in your ledger.
+    </p>
+    <FinancialHero
+      :key="replay"
+      title="September overview"
+      heading="h3"
+      artwork="/declaration-calendar.webp"
+    >
+      <template #context>Sample declaration</template>
+      <template #actions>
+        <Button variant="outline" @click="replay++"
+          ><RotateCcw data-icon="inline-start" /> Replay banner</Button
+        >
+      </template>
+    </FinancialHero>
+    <div class="grid gap-base lg:grid-cols-2">
+      <StatCard label="Sample turnover" :icon="Coins" value="3245.40" currency="GEL" copyable />
+      <AnalyticsTaxReserveCard
+        :reserve="{
+          totalReserveGel: '32.45',
+          unfiledClosedGel: '0',
+          accruingCurrentMonthGel: '32.45',
+          items: [],
+        }"
+      />
+    </div>
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      :model-value="level"
+      aria-label="Threshold state"
+      @update:model-value="
+        (value) => {
+          if (value === 'normal' || value === 'warning' || value === 'exceeded') level = value
+        }
+      "
+    >
+      <ToggleGroupItem v-for="(_, key) in thresholds" :key="key" :value="key" class="capitalize">{{
+        key
+      }}</ToggleGroupItem>
+    </ToggleGroup>
+    <AnalyticsThresholdProgressCard title="Sample annual turnover" :threshold="threshold" />
+    <AnalyticsMonthlyTurnoverChart
+      :rolling-months="rolling"
+      :year-months="year"
+      :selected-year="2027"
+    />
+    <AnalyticsFxRateTrendCard :months="rolling" :fx="fx" />
+    <DeclarationEntryValues
+      period="2026-09"
+      :field15="null"
+      :fields="[{ number: '20', amount: '₾ 3,245.40', note: 'Sample amount' }]"
+    />
+  </section>
+</template>

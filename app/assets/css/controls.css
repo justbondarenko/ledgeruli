@@ -8,10 +8,11 @@
   line-height: 1.2;
   font-weight: 550;
   transition:
-    background 160ms,
-    color 160ms,
-    border-color 160ms,
-    transform 160ms var(--ease-studio);
+    background var(--motion-control),
+    color var(--motion-control),
+    border-color var(--motion-control),
+    transform var(--motion-press),
+    translate var(--motion-press);
 }
 .group\/button[data-size='lg'] {
   min-height: 44px;
@@ -44,7 +45,13 @@
   background: var(--primary-hover);
 }
 .group\/button:active:not(:disabled) {
-  transform: scale(0.98);
+  @media (prefers-reduced-motion: no-preference) {
+    transform: scale(0.98);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+    opacity: 0.8;
+  }
 }
 [data-slot='button-group'] {
   gap: 4px;
@@ -149,6 +156,38 @@
   justify-content: flex-start;
   font-weight: 400;
 }
+:is(
+  [data-slot='switch'],
+  [data-slot='tabs-trigger'],
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'],
+  [data-slot='table-row'],
+  [data-slot='select-item'],
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-radio-item'],
+  [data-slot='dropdown-menu-sub-trigger']
+) {
+  transition:
+    background-color var(--motion-control),
+    color var(--motion-control),
+    border-color var(--motion-control);
+}
+[data-slot='toggle-group'][data-variant='outline'] {
+  gap: 3px;
+  padding: 3px;
+  background: var(--muted);
+  border-radius: 9999px;
+}
+[data-slot='toggle-group'][data-variant='outline'] [data-slot='toggle-group-item'] {
+  border: 0;
+  border-radius: 9999px;
+}
+[data-slot='toggle'][aria-pressed='true'],
+[data-slot='toggle-group']:not(.appearance-toggle)
+  [data-slot='toggle-group-item'][aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
 [data-slot='switch'][data-state='unchecked'] {
   background: #90949a;
 }
@@ -158,7 +197,7 @@
 [data-slot='switch-thumb'] {
   background: white;
   translate: 0;
-  transition: translate 160ms;
+  transition: translate var(--motion-control);
 }
 [data-slot='switch'][data-state='checked'] [data-slot='switch-thumb'] {
   translate: 14px;
@@ -191,10 +230,10 @@
     [data-slot='sheet-overlay']
   ) {
     &[data-state='open'] {
-      animation: panel-enter 300ms var(--ease-studio);
+      animation: panel-enter var(--motion-panel-enter);
     }
     &[data-state='closed'] {
-      animation: panel-exit 180ms ease-in both;
+      animation: panel-exit var(--motion-panel-exit) both;
     }
   }
 }
@@ -280,7 +319,37 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: none;
-  animation-duration: 150ms;
+}
+/* Reka exposes data-state on the portalled surface, including item-aligned selects. */
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+@keyframes menu-exit {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+:is(
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='select-content'],
+  [data-slot='popover-content'],
+  [data-slot='tooltip-content']
+) {
+  animation: none;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &:is([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) {
+      animation: menu-enter var(--motion-menu-duration) var(--ease-studio);
+    }
+    &[data-state='closed'] {
+      animation: menu-exit var(--motion-menu-duration) ease-in both;
+      pointer-events: none;
+    }
+  }
 }
 :is(
   [data-slot='dropdown-menu-content'],

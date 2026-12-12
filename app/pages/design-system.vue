@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { CalendarDate } from '@internationalized/date'
+import { CircleAlert, CircleCheck, LoaderCircle } from '@lucide/vue'
+import { useTimeoutFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { formatDate } from '#shared/utils/dates'
 import { Button } from '@/components/ui/button'
@@ -23,7 +25,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field, FieldGroup, FieldLabel, FieldError, FieldDescription } from '@/components/ui/field'
+import { positiveDecimalSchema } from '#shared/schemas/record'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Select,
@@ -50,6 +53,11 @@ useHead({ title: 'Design system' })
 
 const amount = ref('1200')
 const notes = ref('')
+const selectedDate = ref('2026-09-19')
+const exampleAmount = ref('-40')
+const invalid = computed(
+  () => !positiveDecimalSchema.safeParse(String(exampleAmount.value)).success,
+)
 const currency = ref('USD')
 const calendarValue = ref(new CalendarDate(2026, 9, 19)) as Ref<CalendarDate>
 
@@ -97,6 +105,36 @@ const motions = [
 ]
 const motionKey = ref(0)
 
+const examples = {
+  instant: { label: 'Instant', duration: 50 },
+  delayed: { label: 'Delayed', duration: 1200 },
+  failure: { label: 'Simulate failure', duration: 900 },
+  retry: { label: 'Retry', duration: 900 },
+}
+type Example = keyof typeof examples
+const request = ref<Example | null>(null)
+const result = ref<'success' | 'failure' | null>(null)
+const showLoader = useDelayedLoading(() => request.value !== null)
+const { start } = useTimeoutFn(
+  () => {
+    result.value = request.value === 'failure' ? 'failure' : 'success'
+    request.value = null
+  },
+  () => (request.value ? examples[request.value].duration : 0),
+  { immediate: false },
+)
+
+function unavailable(example: Example) {
+  return !!request.value || (example === 'retry' && result.value !== 'failure')
+}
+
+function runExample(example: Example) {
+  if (unavailable(example)) return
+  request.value = example
+  result.value = null
+  start()
+}
+
 const rows = [
   { date: '2026-09-01', amount: '1,200.00', currency: 'USD', rate: '2.7045', gel: '3,245.40' },
   { date: '2026-09-08', amount: '850.00', currency: 'EUR', rate: '3.1782', gel: '2,701.47' },
@@ -108,55 +146,8 @@ const rows = [
   <div class="component-gallery flex flex-col gap-xl" data-testid="design-system">
     <PageHeader title="Design system" />
 
-    <!-- Colours -->
-    <section aria-labelledby="s-colors" class="flex flex-col gap-base">
-      <h2 id="s-colors" class="text-heading-md font-heading">Colours</h2>
-      <p class="text-body-sm text-muted-foreground">
-        The ledger and forms use white surfaces in light mode and charcoal surfaces in dark mode.
-        Cobalt marks the brand, featured figures and keyboard focus.
-      </p>
-      <ul class="grid grid-cols-2 gap-base sm:grid-cols-5">
-        <li v-for="s in swatches" :key="s.name" class="flex flex-col gap-xs">
-          <div class="border-border h-16 rounded-md border" :class="s.cls" />
-          <span class="text-label-md">{{ s.name }}</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Typography -->
-    <section aria-labelledby="s-type" class="flex flex-col gap-base">
-      <h2 id="s-type" class="text-heading-md font-heading">Typography</h2>
-      <p class="text-body-sm text-muted-foreground">
-        Inter uses optical sizing for headings and tabular figures for financial values.
-      </p>
-      <ul class="flex flex-col gap-md">
-        <li v-for="t in typeScale" :key="t.token" class="border-border border-b pb-md">
-          <div :class="t.cls">{{ t.token }} — 3,245.40 GEL</div>
-          <span class="text-label-md text-muted-foreground">{{ t.note }}</span>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Spacing and radii -->
-    <section aria-labelledby="s-layout" class="flex flex-col gap-base">
-      <h2 id="s-layout" class="text-heading-md font-heading">Spacing and radii</h2>
-      <div class="flex flex-col gap-xs">
-        <div v-for="s in spacing" :key="s" class="flex items-center gap-md">
-          <span class="text-label-md w-12 shrink-0">{{ s }}</span>
-          <div class="bg-foreground h-3" :style="{ width: `var(--spacing-${s})` }" />
-        </div>
-      </div>
-      <p class="text-body-sm text-muted-foreground">
-        Fields use 12px corners, cards use 20px, and the Home banner sits in a 28px frame. Action
-        buttons are pill-shaped.
-      </p>
-      <ul class="flex flex-wrap gap-base">
-        <li v-for="r in radii" :key="r.name" class="flex flex-col items-center gap-xs">
-          <div class="bg-muted border-border size-20 border" :class="r.cls" />
-          <span class="text-label-md">{{ r.name }}</span>
-        </li>
-      </ul>
-    </section>
+    <DesignSystemTools />
+    <DesignSystemControls />
 
     <!-- Buttons -->
     <section aria-labelledby="s-buttons" class="flex flex-col gap-base">
@@ -181,14 +172,14 @@ const rows = [
     <!-- Form controls -->
     <section aria-labelledby="s-form" class="flex flex-col gap-base">
       <h2 id="s-form" class="text-heading-md font-heading">Form controls</h2>
-      <div class="grid gap-base sm:grid-cols-2">
-        <div class="flex flex-col gap-sm">
-          <Label for="ds-amount">Amount</Label>
+      <FieldGroup class="grid sm:grid-cols-2">
+        <Field>
+          <FieldLabel for="ds-amount">Amount</FieldLabel>
           <Input id="ds-amount" v-model="amount" inputmode="decimal" placeholder="0.00" />
-        </div>
+        </Field>
 
-        <div class="flex flex-col gap-sm">
-          <Label for="ds-currency">Currency</Label>
+        <Field>
+          <FieldLabel for="ds-currency">Currency</FieldLabel>
           <Select v-model="currency">
             <SelectTrigger id="ds-currency" class="w-full">
               <SelectValue placeholder="Select a currency" />
@@ -200,19 +191,34 @@ const rows = [
               </SelectGroup>
             </SelectContent>
           </Select>
-        </div>
+        </Field>
 
-        <div class="flex flex-col gap-sm sm:col-span-2">
-          <Label for="ds-notes">Notes</Label>
+        <Field class="sm:col-span-2">
+          <FieldLabel for="ds-notes">Notes</FieldLabel>
           <Textarea id="ds-notes" v-model="notes" placeholder="Optional" />
-        </div>
+        </Field>
 
-        <div class="flex flex-col gap-sm">
-          <Label for="ds-invalid">Invalid state</Label>
-          <Input id="ds-invalid" aria-invalid="true" model-value="-40" />
-          <p class="text-label-md text-destructive">Amount must be greater than zero.</p>
-        </div>
-      </div>
+        <Field>
+          <FieldLabel for="ds-picker">Payment date</FieldLabel>
+          <DatePicker id="ds-picker" v-model="selectedDate" />
+          <FieldDescription>Choose a day to close the calendar.</FieldDescription>
+        </Field>
+        <Field :data-invalid="invalid">
+          <FieldLabel for="ds-invalid">Amount validation</FieldLabel>
+          <Input
+            id="ds-invalid"
+            v-model="exampleAmount"
+            :aria-invalid="invalid"
+            aria-describedby="ds-validation"
+          />
+          <div id="ds-validation">
+            <FieldError v-if="invalid" class="motion-enter"
+              >Enter an amount greater than zero.</FieldError
+            >
+            <FieldDescription v-else>Valid amount</FieldDescription>
+          </div>
+        </Field>
+      </FieldGroup>
     </section>
 
     <!-- Overlays -->
@@ -315,6 +321,8 @@ const rows = [
       </div>
     </section>
 
+    <DesignSystemRecords />
+
     <!-- Table -->
     <section aria-labelledby="s-table" class="flex flex-col gap-base">
       <h2 id="s-table" class="text-heading-md font-heading">Table</h2>
@@ -343,6 +351,8 @@ const rows = [
       </div>
     </section>
 
+    <DesignSystemAnalytics />
+
     <!-- Skeletons -->
     <section aria-labelledby="s-skeleton" class="flex flex-col gap-base">
       <h2 id="s-skeleton" class="text-heading-md font-heading">Skeleton</h2>
@@ -350,6 +360,58 @@ const rows = [
         <Skeleton class="h-10 w-full rounded-full" />
         <Skeleton class="h-24 w-full rounded-md" />
       </div>
+    </section>
+
+    <section aria-labelledby="s-loading" class="flex flex-col gap-base">
+      <h2 id="s-loading" class="text-heading-md font-heading">Loading states</h2>
+      <p class="text-body-sm text-muted-foreground">
+        Try a simulated request. Controls respond immediately. The loader appears after
+        {{ LOADER_DELAY_MS }} ms if the request is still running.
+      </p>
+      <Card>
+        <CardContent class="flex flex-col gap-base">
+          <div
+            role="group"
+            aria-label="Request examples"
+            :aria-busy="!!request"
+            class="flex flex-wrap gap-sm"
+          >
+            <Button
+              v-for="(example, id) in examples"
+              :key="id"
+              :variant="id === 'retry' ? 'default' : 'outline'"
+              :aria-disabled="unavailable(id)"
+              class="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              @click="runExample(id)"
+            >
+              {{ example.label }}
+            </Button>
+          </div>
+          <p
+            role="status"
+            class="text-body-sm flex min-h-6 items-center gap-sm"
+            :class="result === 'failure' ? 'text-destructive' : 'text-muted-foreground'"
+          >
+            <template v-if="showLoader">
+              <LoaderCircle aria-hidden="true" class="size-4 motion-safe:animate-spin" />
+              {{ request === 'retry' ? 'Retrying…' : 'Loading…' }}
+            </template>
+            <template v-else-if="result === 'failure'">
+              <CircleAlert aria-hidden="true" class="size-4" />
+              Request failed. Try again.
+            </template>
+            <template v-else-if="result === 'success'">
+              <CircleCheck aria-hidden="true" class="text-success size-4" />
+              Request complete.
+            </template>
+          </p>
+        </CardContent>
+      </Card>
+      <p class="text-body-sm text-muted-foreground">
+        Mark the updating controls as busy. Keep one status message outside the busy group so screen
+        readers announce each change once. Hide decorative icons from screen readers. With reduced
+        motion, keep the same text and use static indicators.
+      </p>
     </section>
 
     <!-- Motion -->
@@ -364,12 +426,61 @@ const rows = [
         <div
           v-for="m in motions"
           :key="`${m.name}-${motionKey}`"
-          class="border-border bg-muted text-label-md flex size-24 items-center justify-center rounded-md border text-center"
-          :class="m.cls"
+          class="text-label-md flex flex-col items-center gap-sm"
         >
+          <span class="size-12 rounded-lg bg-cobalt" :class="m.cls" />
           {{ m.name }}
         </div>
       </div>
+    </section>
+    <!-- Colours -->
+    <section aria-labelledby="s-colors" class="flex flex-col gap-base">
+      <h2 id="s-colors" class="text-heading-md font-heading">Colours</h2>
+      <p class="text-body-sm text-muted-foreground">
+        The ledger and forms use white surfaces in light mode and charcoal surfaces in dark mode.
+        Cobalt marks the brand, featured figures and keyboard focus.
+      </p>
+      <ul class="grid grid-cols-2 gap-base sm:grid-cols-5">
+        <li v-for="s in swatches" :key="s.name" class="flex flex-col gap-xs">
+          <div class="border-border h-16 rounded-md border" :class="s.cls" />
+          <span class="text-label-md">{{ s.name }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Typography -->
+    <section aria-labelledby="s-type" class="flex flex-col gap-base">
+      <h2 id="s-type" class="text-heading-md font-heading">Typography</h2>
+      <p class="text-body-sm text-muted-foreground">
+        Inter uses optical sizing for headings and tabular figures for financial values.
+      </p>
+      <ul class="flex flex-col gap-md">
+        <li v-for="t in typeScale" :key="t.token" class="border-border border-b pb-md">
+          <div :class="t.cls">{{ t.token }} — 3,245.40 GEL</div>
+          <span class="text-label-md text-muted-foreground">{{ t.note }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Spacing and radii -->
+    <section aria-labelledby="s-layout" class="flex flex-col gap-base">
+      <h2 id="s-layout" class="text-heading-md font-heading">Spacing and radii</h2>
+      <div class="flex flex-col gap-xs">
+        <div v-for="s in spacing" :key="s" class="flex items-center gap-md">
+          <span class="text-label-md w-12 shrink-0">{{ s }}</span>
+          <div class="bg-foreground h-3" :style="{ width: `var(--spacing-${s})` }" />
+        </div>
+      </div>
+      <p class="text-body-sm text-muted-foreground">
+        Fields use 12px corners, cards use 20px, and the Home banner sits in a 28px frame. Action
+        buttons are pill-shaped.
+      </p>
+      <ul class="flex flex-wrap gap-base">
+        <li v-for="r in radii" :key="r.name" class="flex flex-col items-center gap-xs">
+          <div class="bg-muted border-border size-20 border" :class="r.cls" />
+          <span class="text-label-md">{{ r.name }}</span>
+        </li>
+      </ul>
     </section>
   </div>
 </template>

@@ -16,6 +16,7 @@ import {
 const props = defineProps<{
   open: boolean
   attachment: Attachment | null
+  sourceUrl?: string
 }>()
 
 const emit = defineEmits<{
@@ -25,11 +26,13 @@ const emit = defineEmits<{
 const kind = computed(() =>
   props.attachment ? attachmentPreviewKind(props.attachment.contentType) : null,
 )
-const previewUrl = computed(() =>
-  props.attachment ? `/api/attachments/${props.attachment.id}?preview=1` : '',
+const previewUrl = computed(
+  () =>
+    props.sourceUrl ??
+    (props.attachment ? `/api/attachments/${props.attachment.id}?preview=1` : ''),
 )
-const downloadUrl = computed(() =>
-  props.attachment ? `/api/attachments/${props.attachment.id}` : '',
+const downloadUrl = computed(
+  () => props.sourceUrl ?? (props.attachment ? `/api/attachments/${props.attachment.id}` : ''),
 )
 </script>
 

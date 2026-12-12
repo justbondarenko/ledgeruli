@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test'
 
 const SECTIONS = [
+  'Dropdowns and menus',
+  'Switches and toggles',
+  'Sheets and file previews',
+  'Badges, alerts and notifications',
+  'Lists and pagination',
+  'Banners, totals and charts',
   'Colours',
   'Typography',
   'Spacing and radii',
@@ -12,6 +18,7 @@ const SECTIONS = [
   'Cards',
   'Table',
   'Skeleton',
+  'Loading states',
   'Motion',
 ]
 
@@ -74,6 +81,65 @@ test('toast feedback stays in view while the gallery is scrolled', async ({ page
   await expect(page.locator('[data-sonner-toast]')).toBeInViewport()
 })
 
+test.describe('loading states', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-12T10:00:00Z') })
+    await page.goto('/design-system')
+    await expect(page.getByRole('group', { name: 'Request examples' })).toBeVisible()
+    await page.clock.pauseAt(new Date('2026-12-12T10:01:00Z'))
+  })
+
+  test('guards immediately and cancels the loader for a fast response', async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Loading states' })
+    const controls = region.getByRole('group')
+    const status = region.getByRole('status')
+    const instant = controls.getByRole('button', { name: 'Instant' })
+    await instant.press('Enter')
+    await expect(controls).toHaveAttribute('aria-busy', 'true')
+    await expect(instant).toBeDisabled()
+    await expect(status).toBeEmpty()
+    await page.clock.runFor(50)
+    await expect(status).toHaveText('Request complete.')
+    await expect(instant).toBeEnabled()
+    await page.clock.runFor(150)
+    await expect(status).toHaveText('Request complete.')
+
+    await controls.getByRole('button', { name: 'Delayed' }).click()
+    await page.clock.runFor(149)
+    await expect(status).toBeEmpty()
+    await page.clock.runFor(1)
+    await expect(status).toHaveText('Loading…')
+    await expect(status.locator('svg')).toHaveCSS('animation-name', 'spin')
+    await page.clock.runFor(1050)
+    await expect(status).toHaveText('Request complete.')
+    await expect(controls).toHaveAttribute('aria-busy', 'false')
+  })
+
+  test('keeps failure and retry readable with reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+    const region = page.getByRole('region', { name: 'Loading states' })
+    const status = region.getByRole('status')
+    const retry = region.getByRole('button', { name: 'Retry' })
+    await expect(retry).toBeDisabled()
+    await region.getByRole('button', { name: 'Simulate failure' }).click()
+    await page.clock.runFor(900)
+    await expect(status).toHaveText('Request failed. Try again.')
+    await expect(retry).toBeEnabled()
+    await retry.press('Enter')
+    await page.clock.runFor(150)
+    await expect(status).toHaveText('Retrying…')
+    await expect(status).toBeVisible()
+    await expect(status.locator('svg')).toHaveCSS('animation-name', 'none')
+    await expect(page.locator('[data-slot="skeleton"]').first()).toHaveCSS('animation-name', 'none')
+    await page.keyboard.press('Enter')
+    await page.clock.runFor(750)
+    await expect(status).toHaveText('Request complete.')
+    await expect(retry).toBeDisabled()
+    await expect(retry).toBeFocused()
+  })
+})
+
 test('keeps a closing dialog on screen through its exit and respects reduced motion', async ({
   page,
 }) => {
@@ -98,4 +164,95 @@ test('keeps a closing dialog on screen through its exit and respects reduced mot
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await trigger.click()
   await expect(dialog).toHaveCSS('animation-name', 'none')
+})
+
+test('previews menu timings across routes and restores the shared defaults', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/design-system')
+  const timings = page.getByRole('button', { name: /Timings/ })
+  await timings.click()
+  const slider = page.getByRole('slider')
+  await expect(slider).toHaveValue('150')
+  await slider.press('ArrowRight')
+  await expect(page.getByText('--motion-menu-duration: 160ms;')).toBeVisible()
+  await page.getByLabel('Motion timing').selectOption('control')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('170')
+  await page.keyboard.press('Escape')
+  const thumb = page.locator('#ds-reminders [data-slot="switch-thumb"]')
+  await expect(thumb).toHaveCSS('transition-duration', '0.17s')
+  await page.getByRole('button', { name: 'Currency · USD' }).click()
+  await expect(page.getByRole('menu')).toHaveCSS('animation-duration', '0.16s')
+  await page.getByRole('menuitemradio', { name: 'EUR' }).click()
+  await expect(page.getByRole('button', { name: 'Currency · EUR' })).toBeVisible()
+  await page.getByRole('link', { name: 'Ledger', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Ledger', exact: true })).toBeVisible()
+  await page.getByTestId('ledger-year-trigger').click()
+  await expect(page.getByRole('listbox')).toHaveCSS('animation-name', 'menu-enter')
+  await expect(page.getByRole('listbox')).toHaveCSS('animation-duration', '0.16s')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/design-system$/)
+  await expect(timings).toContainText('(2)')
+  await timings.click()
+  await page.getByRole('button', { name: 'Reset all' }).click()
+  await expect(slider).toHaveValue('150')
+  await expect(thumb).toHaveCSS('transition-duration', '0.16s')
+  await expect(page.getByRole('button', { name: 'Copy CSS' })).toBeDisabled()
+})
+
+test('links to working sample lists and keeps edits and removals local', async ({ page }) => {
+  const writes: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/') && request.method() !== 'GET') writes.push(request.url())
+  })
+  await page.goto('/design-system')
+  await page.getByRole('button', { name: 'Components', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Lists and pagination' }).click()
+  await expect(page.locator('#s-lists')).toBeInViewport()
+  await expect(page.getByTestId('pagination-range')).toHaveText('1–10 of 12')
+  await page.getByTestId('page-next').click()
+  await expect(page.getByTestId('record-row')).toHaveCount(2)
+  await page.getByTestId('record-menu-trigger').first().click()
+  await page.getByTestId('record-edit-action').click()
+  await page.getByLabel('Sample note', { exact: true }).fill('Sample change')
+  await page.getByRole('button', { name: 'Save note' }).click()
+  await page.getByTestId('search-input').fill('Sample change')
+  await expect(page.getByTestId('record-row')).toHaveCount(1)
+  await page.getByTestId('record-row').click()
+  await expect(page.getByTestId('view-dialog')).toContainText('Sample change')
+  await page.getByTestId('view-dialog').getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('button', { name: 'Delete sample' }).click()
+  await expect(page.getByRole('heading', { name: 'No sample records' })).toBeVisible()
+  await page.getByRole('button', { name: 'Restore samples' }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('record-card').first()).toBeVisible()
+  await expect(page.getByTestId('record-row').first()).toBeHidden()
+  await page.getByRole('button', { name: 'Add sample' }).click()
+  await expect(page.getByTestId('pagination-range')).toHaveText('1–10 of 13')
+  expect(writes).toEqual([])
+})
+
+test('uses real switches, sheets and threshold states with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/design-system')
+  await page.getByRole('button', { name: 'Actions', exact: true }).click()
+  await expect(page.getByRole('menu')).toHaveCSS('animation-name', 'none')
+  await page.getByRole('menuitem', { name: 'Preview file' }).click()
+  await expect(page.getByTestId('attachment-image-preview')).toHaveAttribute(
+    'src',
+    '/declaration-calendar.webp',
+  )
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Bottom sheet' }).click()
+  await page.getByRole('switch', { name: 'Monthly reminders' }).click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('switch', { name: 'Sample reminders' })).not.toBeChecked()
+  await page.getByRole('group', {name:'Threshold state'}).getByRole('button',{name:/warning/i}).click()
+  await expect(page.getByRole('progressbar', { name: 'Sample annual turnover' })).toHaveAttribute(
+    'aria-valuenow',
+    '85',
+  )
 })
