@@ -1,6 +1,19 @@
-// Reka positions and scrolls the surface. Measure that placement once at each
-// end of the interaction, including portals and item-aligned selects.
+import { useEventListener } from '@vueuse/core'
+
 export function useMenuMotion() {
+  // Portalled options receive programmatic focus on hover. A click alone
+  // cannot distinguish that from an arrow key moving focus under the cursor.
+  const capture = { capture: true, passive: true }
+  useEventListener(['pointerdown', 'pointermove'], () => {
+    document.documentElement.toggleAttribute('data-menu-pointer', true)
+  }, capture)
+  useEventListener('keydown', () => {
+    document.documentElement.removeAttribute('data-menu-pointer')
+  }, capture)
+  onScopeDispose(() => document.documentElement.removeAttribute('data-menu-pointer'))
+
+  // Reka positions and scrolls the surface. Measure that placement once at each
+  // end of the interaction, including portals and item-aligned selects.
   const anchors = new WeakMap<HTMLElement, HTMLElement>()
   function position(event: AnimationEvent) {
     const opening = event.animationName === 'menu-enter'

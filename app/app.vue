@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { ConfigProvider } from 'reka-ui'
 import { Toaster } from '@/components/ui/sonner'
-
 import { pageMotion } from '@/lib/pageMotion'
+
+// With a stable root gutter, a scroll lock needs no extra body padding.
+const compensateScrollbar = !globalThis.CSS?.supports?.('scrollbar-gutter', 'stable')
 
 useMenuMotion()
 const router = useRouter()
@@ -46,17 +49,19 @@ useHead({
 </script>
 
 <template>
-  <NuxtLayout>
-    <Suspense>
-      <NuxtPage :transition="pageMotion" />
-      <template #fallback>
-        <LoadingSection
-          v-if="router.currentRoute.value.meta.layout !== false"
-          :path="router.currentRoute.value.path"
-          label="Loading page…"
-        />
-      </template>
-    </Suspense>
-  </NuxtLayout>
-  <Toaster position="top-right" :theme="appearance" />
+  <ConfigProvider :scroll-body="compensateScrollbar">
+    <NuxtLayout>
+      <Suspense>
+        <NuxtPage :transition="pageMotion" />
+        <template #fallback>
+          <LoadingSection
+            v-if="router.currentRoute.value.meta.layout !== false"
+            :path="router.currentRoute.value.path"
+            label="Loading page…"
+          />
+        </template>
+      </Suspense>
+    </NuxtLayout>
+    <Toaster position="top-right" :theme="appearance" />
+  </ConfigProvider>
 </template>

@@ -69,6 +69,18 @@ Use [Design system](http://localhost:3000/design-system) → Components to jump 
 
 **Review status, 12 December 2026** — No new tests, lint, typecheck, builds, automated browser checks or screenshots were run for this implementation pass. Audit observations below describe the original screens. Log annotations by stage, screen, action and expected change. Keep the production icon rollout and definition of done open for review.
 
+### Invoices review · 12 December 2026
+
+The six annotations below apply to shared controls. Implementation is ready for manual review.
+
+- [x] 1 · S5. Reduce workspace top padding while preserving the horizontal gutters.
+- [x] 2 · S5. Reserve the viewport scrollbar gutter and avoid adding the same space again when Reka locks scrolling.
+- [x] 3 · S11. Remove the visible Main and Account captions. Retain the navigation landmarks and their accessible names.
+- [x] 4 · S10A. Size row menus for single-line actions. Include Download PDF in the [sample row menu](http://localhost:3000/design-system#s-buttons).
+- [x] 5 · S10A. Keep pointer highlighting separate from keyboard focus outlines on options and menu items.
+- [x] 6 · S10A. Match item-aligned select insets, hide the underlying trigger while open and share the [invoice status filter](http://localhost:3000/design-system#s-menus) with the gallery.
+- [ ] **Verify after review** — Navigate between long and short pages. Compare the header and sidebar at the annotated width. Inspect row actions, invoice status and page sizes with the mouse and keyboard, including switching input methods while the list is open.
+
 ## Motion baseline
 
 The app already has panel and drawer motion, a sliding appearance indicator, sidebar transitions, button press feedback, animated hero artwork, skeletons and chart transitions. Preserve these where they work. Use the following starting values for visual review.

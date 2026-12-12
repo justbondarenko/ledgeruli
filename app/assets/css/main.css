@@ -102,6 +102,9 @@
 }
 
 @media screen {
+  html {
+    scrollbar-gutter: stable;
+  }
   :root.dark {
     color-scheme: dark;
     --canvas: #101113;

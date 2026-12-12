@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { InvoiceStatus } from '#shared/schemas/invoice'
 import { vSegment } from '@/lib/segment'
 import { Bell, ChevronDown, CircleAlert, CircleHelp, Info, Star } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
@@ -44,6 +45,7 @@ const reminders = ref(true)
 const compact = ref(false)
 const currency = ref('USD')
 const ledgerPeriod = ref('')
+const invoiceStatus = ref<InvoiceStatus | 'all'>('all')
 const filter = ref('All')
 const warning = ref(true)
 const { start: retryRate, isPending: retryingRate } = useTimeoutFn(
@@ -95,10 +97,18 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
 <template>
   <section aria-labelledby="s-menus" class="flex flex-col gap-base">
     <h2 id="s-menus" class="text-heading-md">Dropdowns and menus</h2>
-    <div class="flex flex-col gap-sm">
-      <h3 id="ledger-period-label" class="text-body-sm font-medium">Ledger month and year</h3>
-      <div class="filter-bar" role="group" aria-labelledby="ledger-period-label">
-        <LedgerMonthFilter v-model="ledgerPeriod" :available-months="['2026-09', '2026-10']" />
+    <div class="flex flex-wrap gap-lg">
+      <div class="flex flex-col gap-sm">
+        <h3 id="ledger-period-label" class="text-body-sm font-medium">Ledger month and year</h3>
+        <div class="filter-bar" role="group" aria-labelledby="ledger-period-label">
+          <LedgerMonthFilter v-model="ledgerPeriod" :available-months="['2026-09', '2026-10']" />
+        </div>
+      </div>
+      <div class="flex flex-col gap-sm">
+        <h3 class="text-body-sm font-medium">Invoice status</h3>
+        <div class="filter-bar">
+          <InvoiceStatusFilter v-model="invoiceStatus" />
+        </div>
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-md">

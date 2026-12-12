@@ -125,8 +125,15 @@
   min-height: 44px;
   font-size: 15px;
 }
-:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], .date-field) {
+:is([data-slot='input'], [data-slot='textarea'], .date-field) {
   padding-inline: 14px;
+}
+[data-slot='select-trigger'],
+[data-slot='select-content'] {
+  --select-inset: 14px;
+}
+[data-slot='select-trigger'] {
+  padding-inline: var(--select-inset);
 }
 [data-slot='textarea'] {
   padding-block: 11px;
@@ -194,7 +201,7 @@
   }
 }
 :is(.filter-bar, .data-pagination)
-  :is(.search-control:focus-within, [data-slot='select-trigger']:is(:focus-visible, [data-state='open'])) {
+  :is(.search-control:focus-within, [data-slot='select-trigger']:focus-visible) {
   border-color: var(--ring);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 20%, transparent);
 }
@@ -466,9 +473,9 @@
   rotate: 180deg;
   transition: rotate var(--motion-menu-duration) var(--ease-studio);
 }
-[data-slot='select-trigger'][data-state='open'] {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
+/* An item-aligned list replaces the trigger. Keep its box for Reka's measurements. */
+[data-slot='select-trigger'][data-state='open']:has([data-slot='select-value']) {
+  opacity: 0;
 }
 @media screen and (prefers-reduced-motion: no-preference) {
   :is([data-slot='select-item'], [data-slot='dropdown-menu-radio-item'])[data-state='checked'] svg,
@@ -481,7 +488,44 @@
   [data-slot='dropdown-menu-sub-content'],
   [data-slot='select-content']
 ) {
-  padding: 5px;
+  --menu-padding: 5px;
+  padding: var(--menu-padding);
+}
+/* An ellipsis trigger is much narrower than its longest action. */
+:is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) {
+  width: max-content;
+  max-width: min(calc(100vw - 1rem), var(--reka-dropdown-menu-content-available-width, 100vw));
+}
+:is([data-slot='dropdown-menu-item'], [data-slot='dropdown-menu-sub-trigger']) {
+  white-space: nowrap;
+}
+/* Reka aligns the selected text with the trigger text and derives the width
+   from that offset. Use the same inset for grouped and ungrouped options. */
+[data-slot='select-content'][data-align-trigger='true'] {
+  min-width: 0;
+  & [data-slot='select-group'] {
+    padding-inline: 0;
+  }
+  & [data-slot='select-item'] {
+    padding-inline-start: calc(var(--select-inset) - var(--menu-padding));
+    padding-inline-end: 30px;
+  }
+}
+/* Keep the selected value and the widest page size in the same footprint. */
+.data-pagination [data-slot='select-trigger'] {
+  min-width: 76px;
+  font-variant-numeric: tabular-nums;
+}
+/* Reka focuses options during pointer movement as well as keyboard navigation. */
+:is([data-slot='select-content'], [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'])
+  :is([role='option'], [role^='menuitem']):focus-visible {
+  outline-offset: -2px;
+}
+html[data-menu-pointer]
+  :is([data-slot='select-content'], [data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content'])
+  :is([role='option'], [role^='menuitem']):focus {
+  outline: none;
+  box-shadow: none;
 }
 :is(
   [data-slot='dropdown-menu-item'],

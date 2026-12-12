@@ -27,7 +27,6 @@ const { state } = useSidebar()
     </SidebarHeader>
     <SidebarContent>
       <nav aria-label="Main">
-        <div class="rail-label">Main</div>
         <SidebarMenu>
           <SidebarMenuItem v-for="link in navLinks" :key="link.to">
             <SidebarMenuButton
@@ -50,7 +49,6 @@ const { state } = useSidebar()
     </SidebarContent>
     <SidebarFooter>
       <nav aria-label="Account">
-        <div class="rail-label">Account</div>
         <SidebarMenu>
           <SidebarMenuItem v-for="link in footerItems" :key="link.to">
             <SidebarMenuButton

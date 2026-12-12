@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vSegment } from '@/lib/segment'
-import { Copy, Save } from '@lucide/vue'
+import { Copy, Download, Save } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { showSuccessToast } from '@/lib/statusToast'
@@ -133,6 +133,9 @@ const rows = ['Website design', 'Brand guidelines'].map((name) => ({
           />
           <DropdownMenuContent align="end">
             <DropdownMenuItem @select="row.action.run()"><Copy />Duplicate</DropdownMenuItem>
+            <DropdownMenuItem as-child>
+              <a href="/sample-receipt.pdf" download><Download />Download PDF</a>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </li>

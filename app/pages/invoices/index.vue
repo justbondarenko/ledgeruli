@@ -30,14 +30,6 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   Table,
   TableBody,
   TableCell,
@@ -137,28 +129,7 @@ async function confirmDelete() {
 
     <div class="filter-bar">
       <SearchInput v-model="search" placeholder="Number, client or amount" />
-      <Select
-        :model-value="status"
-        @update:model-value="(value) => (status = value as InvoiceStatus | typeof ALL)"
-      >
-        <SelectTrigger
-          class="w-[160px] data-[size=default]:h-9"
-          aria-label="Filter by invoice status"
-          :data-filtered="status !== ALL"
-          data-testid="invoice-status-filter"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem :value="ALL">All statuses</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="issued">Issued</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="void">Void</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <InvoiceStatusFilter v-model="status" />
     </div>
 
     <FilterResults :batch-key="JSON.stringify([debouncedSearch, status, page, perPage])"
