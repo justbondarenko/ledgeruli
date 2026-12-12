@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { useTimeoutFn } from '@vueuse/core'
 import { positiveDecimalSchema } from '#shared/schemas/record'
 import { multiplyDecimals } from '#shared/utils/decimal'
@@ -34,7 +35,7 @@ watch([() => props.currency, () => props.date], () => preview('pending'))
 <template>
   <div class="flex flex-col gap-md">
     <div class="flex flex-wrap items-center justify-between gap-sm">
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         variant="outline"
         aria-label="Rate preview layout"

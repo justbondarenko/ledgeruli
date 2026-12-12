@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { FileCheck2, SearchX } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { Button } from '@/components/ui/button'
@@ -48,7 +49,7 @@ function run(kind: 'load' | 'retry') {
   <section aria-labelledby="s-states" class="flex flex-col gap-base">
     <h2 id="s-states" class="text-heading-md">Empty states and retries</h2>
     <div class="flex flex-wrap items-center justify-between gap-md">
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         variant="outline"
         class="flex-wrap"

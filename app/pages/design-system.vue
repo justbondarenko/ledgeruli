@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { CalendarDate } from '@internationalized/date'
 import { CircleAlert, Play } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { formatDate } from '#shared/utils/dates'
-import { showSuccessToast } from '@/lib/statusToast'
+import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -21,7 +22,6 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -105,6 +105,18 @@ const motions = [
   { name: 'motion-attention', cls: 'motion-attention' },
 ]
 const motionKey = ref(0)
+const deleteOpen = ref(false)
+const { start: deleteSample, stop: cancelSample, isPending: deleting } = useTimeoutFn(
+  () => {
+    deleteOpen.value = false
+    showDeleteToast('Sample record deleted.')
+  },
+  1200,
+  { immediate: false },
+)
+watch(deleteOpen, (open) => {
+  if (!open) cancelSample()
+})
 
 const loaderTypes = { data: 'Data', form: 'Form', button: 'Button' }
 const loader = ref<keyof typeof loaderTypes>('data')
@@ -157,6 +169,7 @@ const rows = [
     <PageHeader title="Design system" />
 
     <DesignSystemTools />
+    <DesignSystemPages />
     <DesignSystemNumbers />
     <DesignSystemStates />
     <DesignSystemControls />
@@ -164,12 +177,13 @@ const rows = [
     <!-- Buttons -->
     <section aria-labelledby="s-buttons" class="flex flex-col gap-base">
       <h2 id="s-buttons" class="text-heading-md font-heading">Buttons</h2>
+      <DesignSystemActions />
       <div class="flex flex-wrap items-center gap-md">
-        <Button>Save record</Button>
-        <Button variant="outline">Cancel</Button>
+        <Button>Primary</Button>
+        <Button variant="outline">Outline</Button>
         <Button variant="secondary">Secondary</Button>
         <Button variant="ghost">Ghost</Button>
-        <Button variant="destructive">Delete</Button>
+        <Button variant="destructive">Destructive</Button>
         <Button variant="link">Link</Button>
         <Button disabled>Disabled</Button>
       </div>
@@ -246,25 +260,29 @@ const rows = [
           </PopoverContent>
         </Popover>
 
-        <Dialog>
+        <Dialog v-model:open="deleteOpen">
           <DialogTrigger as-child>
             <Button variant="destructive" data-testid="dialog-trigger">Delete record</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <StatusIcon kind="danger" class="size-8 text-destructive" />
-              <DialogTitle>Delete this record?</DialogTitle>
+              <DangerTitle :pending="deleting">Delete this record?</DangerTitle>
               <DialogDescription>
                 This removes the record and its attachments. It cannot be undone.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <DialogClose as-child>
-                <Button variant="outline">Keep it</Button>
+                <Button variant="outline" :disabled="deleting">Keep it</Button>
               </DialogClose>
-              <DialogClose as-child>
-                <Button variant="destructive">Delete</Button>
-              </DialogClose>
+              <ActionButton
+                action="delete"
+                label="Delete"
+                variant="destructive"
+                :loading="deleting"
+                pending-label="Deleting…"
+                @click="deleteSample()"
+              />
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -289,7 +307,7 @@ const rows = [
     <section aria-labelledby="s-tabs" class="flex flex-col gap-base">
       <h2 id="s-tabs" class="text-heading-md font-heading">Tabs</h2>
       <Tabs default-value="usd">
-        <TabsList>
+        <TabsList v-segment>
           <TabsTrigger value="usd">USD</TabsTrigger>
           <TabsTrigger value="eur">EUR</TabsTrigger>
         </TabsList>
@@ -337,6 +355,7 @@ const rows = [
     </section>
 
     <DesignSystemRecords />
+    <DesignSystemSteps />
 
     <!-- Table -->
     <section aria-labelledby="s-table" class="flex flex-col gap-base">
@@ -371,10 +390,7 @@ const rows = [
     <!-- Skeletons -->
     <section aria-labelledby="s-skeleton" class="flex flex-col gap-base">
       <h2 id="s-skeleton" class="text-heading-md font-heading">Skeleton</h2>
-      <div class="flex flex-col gap-sm">
-        <Skeleton class="h-10 w-full rounded-full" />
-        <Skeleton class="h-24 w-full rounded-md" />
-      </div>
+      <DesignSystemSkeletons />
     </section>
 
     <DesignSystemAnimatedIcons />
@@ -387,7 +403,7 @@ const rows = [
       </p>
       <Card>
         <CardContent class="flex flex-col gap-base">
-          <ToggleGroup
+          <ToggleGroup v-segment
             type="single"
             variant="outline"
             aria-label="Loader placement"
@@ -414,10 +430,11 @@ const rows = [
               :class="{ 'opacity-50': unavailable(id) && request !== id }"
               @click="runExample(id)"
             >
-              <template v-if="loader === 'button'">
-                <StatusIcon v-if="showLoader && request === id" kind="button" data-icon="inline-start" />
-                <Play v-else aria-hidden="true" data-icon="inline-start" />
-              </template>
+              <ActionIcon
+                v-if="loader === 'button'"
+                :icon="Play"
+                :loading="showLoader && request === id"
+              />
               {{ example.label }}
             </Button>
           </div>

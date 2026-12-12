@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { Coins, RotateCcw } from '@lucide/vue'
 import type {
   AnalyticsMonthBucket,
@@ -84,7 +85,7 @@ const fx = {
         }"
       />
     </div>
-    <ToggleGroup
+    <ToggleGroup v-segment
       type="single"
       variant="outline"
       :model-value="level"

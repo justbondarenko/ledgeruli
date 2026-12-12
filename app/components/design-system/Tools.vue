@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, ChevronDown, Copy, RotateCcw, SlidersHorizontal } from '@lucide/vue'
+import { ChevronDown, RotateCcw, SlidersHorizontal } from '@lucide/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
@@ -16,13 +16,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 const sections = ref<{ id: string; title: string }[]>([])
 const timings = {
-  menu: 'Menus, selects and popovers',
+  menu: 'Menu and popover entry',
+  'menu-exit': 'Menu and popover exit',
   control: 'Switches, tabs and hover',
   press: 'Button press',
   'panel-enter': 'Dialog and sheet entry',
   'panel-exit': 'Dialog and sheet exit',
+  row: 'List movement',
   page: 'Page entry',
-  shift: 'Sidebar, appearance and charts',
+  'page-exit': 'Page exit',
+  shift: 'Sidebar and appearance',
+  'theme-icon': 'Theme icon drawing',
+  chart: 'Chart series',
   enter: 'Fade in',
   exit: 'Fade out',
   'enter-up': 'Rise',
@@ -34,6 +39,7 @@ const timings = {
   blocks: 'Data blocks',
   alert: 'Danger alert',
   confirm: 'Success check',
+  'action-result': 'Button result drawing',
   'number-enter': 'Numbers from zero',
   'number-update': 'Live number updates',
   art: 'Banner artwork',
@@ -43,12 +49,12 @@ type Timing = keyof typeof timings
 const selected = ref<Timing>('menu')
 const minDuration = computed(() => {
   if (selected.value === 'blocks' || selected.value === 'alert') return 600
-  if (['ring', 'dots', 'confirm'].includes(selected.value)) return 300
+  if (['ring', 'dots', 'confirm', 'action-result', 'theme-icon'].includes(selected.value)) return 300
   return 10
 })
 const maxDuration = computed(() => {
   if (selected.value === 'mesh') return 24000
-  return ['skeleton', 'spinner', 'ring', 'dots', 'blocks', 'alert', 'confirm'].includes(selected.value)
+  return ['skeleton', 'spinner', 'ring', 'dots', 'blocks', 'alert', 'confirm', 'action-result', 'theme-icon'].includes(selected.value)
     ? 5000
     : 1000
 })
@@ -162,15 +168,12 @@ function reset() {
           <Button variant="outline" :disabled="!css" @click="reset"
             ><RotateCcw data-icon="inline-start" />Reset all</Button
           >
-          <Button
+          <CopyButton
+            label="Copy CSS"
+            :copied="copied"
             :disabled="!css"
             @click="copy(css).catch(() => toast.error('Copy the values from the preview.'))"
-          >
-            <Check v-if="copied" data-icon="inline-start" /><Copy
-              v-else
-              data-icon="inline-start"
-            />Copy CSS
-          </Button>
+          />
         </div>
       </PopoverContent>
     </Popover>

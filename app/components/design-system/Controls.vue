@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { Bell, ChevronDown, CircleAlert, CircleHelp, Info, Star } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
@@ -53,12 +54,41 @@ const { start: retryRate, isPending: retryingRate } = useTimeoutFn(
   { immediate: false },
 )
 const preview = ref(false)
+const showPdf = ref(false)
+const preparing = ref(false)
+const { start: waitForPreview, stop: stopPreview } = useTimeoutFn(
+  () => { preparing.value = false }, 1200, { immediate: false },
+)
+function openPreview(pdf: boolean) {
+  showPdf.value = pdf
+  preparing.value = pdf
+  if (pdf) waitForPreview()
+  else stopPreview()
+  preview.value = true
+}
+const pdfSample = {
+  id: 'pdf-example',
+  filename: 'Sample payment receipt for the November declaration.pdf',
+  contentType: 'application/pdf',
+  size: 0,
+}
 const attachment = {
   id: 'sample',
   filename: 'declaration-calendar.webp',
   contentType: 'image/webp',
   size: 0,
 }
+const { copied, copy } = useCopy()
+const copyFailed = ref(false)
+async function copySample() {
+  copyFailed.value = false
+  try {
+    await copy('3245.40')
+  } catch {
+    copyFailed.value = true
+  }
+}
+
 const statuses = ['draft', 'issued', 'paid', 'void'] as const
 </script>
 
@@ -148,7 +178,7 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
       </FieldGroup>
       <div class="flex flex-col items-start gap-base">
         <div class="flex flex-wrap items-center gap-md">
-          <ToggleGroup
+          <ToggleGroup v-segment
             type="single"
             variant="outline"
             aria-label="Invoice filter"
@@ -177,12 +207,14 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
   </section>
   <section aria-labelledby="s-sheets" class="flex flex-col gap-base">
     <h2 id="s-sheets" class="text-heading-md">Sheets and file previews</h2>
+    <DesignSystemFiles />
     <div class="flex flex-wrap gap-md">
-      <Button variant="outline" @click="preview = true">Preview attachment</Button>
+      <Button variant="outline" @click="openPreview(false)">Preview attachment</Button>
+      <Button variant="outline" @click="openPreview(true)">Slow PDF preview</Button>
       <RecordAttachmentPreviewSheet
         v-model:open="preview"
-        :attachment="attachment"
-        source-url="/declaration-calendar.webp"
+        :attachment="showPdf ? pdfSample : attachment"
+        :source-url="preparing ? '' : showPdf ? '/sample-receipt.pdf' : '/declaration-calendar.webp'"
       />
       <Sheet>
         <SheetTrigger as-child><Button variant="outline">Bottom sheet</Button></SheetTrigger>
@@ -214,6 +246,13 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
       <Badge variant="outline">Filed</Badge>
     </div>
     <Separator />
+    <div class="flex flex-wrap items-center gap-md">
+      <CopyButton variant="outline" label="Copy 3245.40" :copied="copied" @click="copySample" />
+      <span role="status" class="text-body-sm text-muted-foreground">
+        <span v-if="copyFailed" class="text-destructive motion-safe:motion-enter">Clipboard unavailable. Select 3245.40 manually.</span>
+        <span v-else-if="copied" class="motion-safe:motion-enter">Copied</span>
+      </span>
+    </div>
     <Alert v-if="warning" variant="warning" class="motion-safe:motion-enter">
       <CircleAlert />
       <AlertTitle>Rate unavailable</AlertTitle>

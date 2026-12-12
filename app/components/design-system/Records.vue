@@ -1,13 +1,13 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { Inbox, Plus, RotateCcw } from '@lucide/vue'
-import { showSuccessToast } from '@/lib/statusToast'
+import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
 import type { LedgerRecord } from '#shared/schemas/record'
 import { pageBounds } from '#shared/schemas/pagination'
 import { pageCount } from '#shared/utils/pagination'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -105,10 +105,12 @@ function add() {
 
 const selected = ref<LedgerRecord | null>(null)
 const viewing = ref(false)
+const handoff = ref(false)
 const confirming = ref(false)
 const deleting = ref(false)
 const notes = ref('')
 function open(record: LedgerRecord, action: 'view' | 'edit' | 'delete') {
+  handoff.value = viewing.value
   selected.value = record
   notes.value = record.notes ?? ''
   viewing.value = action === 'view'
@@ -120,7 +122,8 @@ function save() {
   if (deleting.value) records.value = records.value.filter((item) => item.id !== selected.value?.id)
   else selected.value.notes = notes.value.trim()
   confirming.value = false
-  showSuccessToast(deleting.value ? 'Sample removed' : 'Sample updated')
+  if (deleting.value) showDeleteToast('Sample removed')
+  else showSuccessToast('Sample updated')
 }
 </script>
 
@@ -132,7 +135,7 @@ function save() {
       search for “Design”.
     </p>
     <div class="flex flex-wrap items-center justify-between gap-md">
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         variant="outline"
         aria-label="List layout"
@@ -156,7 +159,7 @@ function save() {
     </div>
     <div class="flex flex-wrap items-center gap-sm">
       <span class="text-body-sm text-muted-foreground">Sample response</span>
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         variant="outline"
         aria-label="Sample response"
@@ -176,7 +179,7 @@ function save() {
       <SearchInput v-model="query" placeholder="Search sample notes" />
       <LedgerMonthFilter v-model="period" />
     </div>
-    <FilterResults :pending="pending" :has-results="displayed.items.length > 0" label="records">
+    <FilterResults :batch-key="JSON.stringify([period, query, page, perPage])" :pending="pending" :has-results="displayed.items.length > 0" label="records">
       <template v-if="displayed.items.length">
         <LedgerTable
           v-if="layout !== 'Cards'"
@@ -212,16 +215,17 @@ function save() {
       @update:per-page="perPage = $event"
     />
     <RecordViewDialog
+      v-if="!confirming"
       v-model:open="viewing"
       :record="selected"
       @edit="open($event, 'edit')"
       @delete="open($event, 'delete')"
     />
     <Dialog v-model:open="confirming">
-      <DialogContent>
+      <DialogContent :data-record-handoff="handoff">
         <DialogHeader>
-          <StatusIcon v-if="deleting" kind="danger" class="size-8 text-destructive" />
-          <DialogTitle>{{ deleting ? 'Delete sample?' : 'Edit sample' }}</DialogTitle>
+          <DangerTitle v-if="deleting" :pending="false">Delete sample?</DangerTitle>
+          <DialogTitle v-else>Edit sample</DialogTitle>
           <DialogDescription>Only the sample list will change.</DialogDescription>
         </DialogHeader>
         <Field v-if="!deleting">
@@ -229,10 +233,9 @@ function save() {
           <Input id="sample-note" v-model="notes" @keydown.enter="save" />
         </Field>
         <DialogFooter>
-          <DialogClose as-child><Button variant="outline">Cancel</Button></DialogClose>
-          <Button :variant="deleting ? 'destructive' : 'default'" @click="save">{{
-            deleting ? 'Delete sample' : 'Save note'
-          }}</Button>
+          <ActionButton action="cancel" label="Cancel" variant="outline" @click="confirming = false" />
+          <ActionButton v-if="deleting" action="delete" label="Delete sample" variant="destructive" @click="save" />
+          <Button v-else @click="save">Save note</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
 const SECTIONS = [
+  'Page transitions',
+  'Declaration steps',
   'Animated numbers',
   'Empty states and retries',
   'Dropdowns and menus',
@@ -112,6 +114,45 @@ test.describe('loading states', () => {
     await page.goto('/design-system')
     await expect(page.getByRole('group', { name: 'Request examples' })).toBeVisible()
     await page.clock.pauseAt(new Date('2026-12-12T10:01:00Z'))
+  })
+
+  test('keeps action widths steady and limits menu progress to its own row', async ({ page }) => {
+    const buttons = page.getByRole('region', { name: 'Buttons', exact: true })
+    const ring = buttons.locator('[data-status-icon="button"]')
+    const save = buttons.getByRole('button', { name: 'Save record', exact: true })
+    await buttons.getByRole('button', { name: '50 ms' }).click()
+    await save.click()
+    await expect(save).toBeDisabled()
+    await page.clock.runFor(200)
+    await expect(save).toBeEnabled()
+    await expect(ring).toHaveCount(0)
+
+    await buttons.getByRole('button', { name: '1.2 s' }).click()
+    for (const name of ['Save record', 'Send test', 'Delete draft', 'Remove sample attachment']) {
+      const action = buttons.getByRole('button', { name, exact: true })
+      const width = await action.evaluate((el) => el.offsetWidth)
+      await action.click()
+      await expect(action).toHaveAttribute('aria-busy', 'true')
+      await page.clock.runFor(149)
+      await expect(ring).toHaveCount(0)
+      await page.clock.runFor(1)
+      await expect(ring).toHaveCount(1)
+      expect(await action.evaluate((el) => el.offsetWidth)).toBe(width)
+      await page.clock.runFor(1050)
+      await expect(action).toBeEnabled()
+      await expect(ring).toHaveCount(0)
+    }
+
+    const menu = buttons.getByRole('button', { name: 'Actions for Website design' })
+    await menu.click()
+    await page.clock.runFor(200)
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+    await page.clock.runFor(200)
+    await expect(menu.locator('[data-status-icon="button"]')).toHaveCount(1)
+    await expect(ring).toHaveCount(1)
+    await expect(buttons.getByRole('button', { name: 'Actions for Brand guidelines' })).toBeEnabled()
+    await page.clock.runFor(1000)
+    await expect(ring).toHaveCount(0)
   })
 
   test('guards immediately and cancels the loader for a fast response', async ({ page }) => {
