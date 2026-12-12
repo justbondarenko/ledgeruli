@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const replay = ref(0)
+const gridReplay = ref(0)
 const chartReplay = ref(0)
 const includeEur = ref(true)
 const level = ref<ThresholdSeverity | 'empty'>('normal')
@@ -106,11 +107,14 @@ const fx = {
       <Button variant="outline" @click="includeEur = !includeEur">
         {{ includeEur ? 'Hide EUR total' : 'Show EUR total' }}
       </Button>
+      <Button variant="outline" @click="gridReplay++">
+        <RotateCcw data-icon="inline-start" /> Replay grid
+      </Button>
       <Button variant="outline" @click="chartReplay++">
         <RotateCcw data-icon="inline-start" /> Replay charts
       </Button>
     </div>
-    <AnalyticsGrid>
+    <AnalyticsGrid :key="gridReplay">
       <template #annual-limit>
         <AnalyticsThresholdProgressCard
           title="Sample annual turnover"

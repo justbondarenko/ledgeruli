@@ -23,6 +23,8 @@ const timings = {
   'panel-enter': 'Dialog and sheet entry',
   'panel-exit': 'Dialog and sheet exit',
   row: 'List movement',
+  bento: 'Bento card fade',
+  'bento-stagger': 'Delay between bento cards',
   page: 'Page entry',
   'page-exit': 'Page exit',
   shift: 'Sidebar and appearance',
@@ -55,6 +57,7 @@ const minDuration = computed(() => {
   return 10
 })
 const maxDuration = computed(() => {
+  if (selected.value === 'bento-stagger') return 200
   if (selected.value === 'mesh') return 24000
   return ['skeleton', 'spinner', 'ring', 'dots', 'blocks', 'alert', 'confirm', 'action-result', 'theme-icon'].includes(selected.value)
     ? 5000

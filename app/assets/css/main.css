@@ -72,6 +72,8 @@
   --motion-chart-duration: 340ms;
   --motion-chart-enter-duration: 720ms;
   --motion-row-duration: 240ms;
+  --motion-bento-duration: 260ms;
+  --motion-bento-stagger-duration: 70ms;
   --motion-page-duration: 220ms;
   --motion-page-exit-duration: 120ms;
   --motion-page: var(--motion-page-duration) var(--ease-studio);

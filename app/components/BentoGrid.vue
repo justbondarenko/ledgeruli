@@ -1,5 +1,25 @@
 <script setup lang="ts">
-defineProps<{ minRowHeight?: number }>()
+const props = defineProps<{ minRowHeight?: number; skeleton?: boolean }>()
+
+// Only stagger cards that enter together. A card reached by scrolling starts immediately.
+const skipEntrance = props.skeleton || typeof IntersectionObserver === 'undefined' ||
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const entrance = skipEntrance
+  ? null
+  : new IntersectionObserver((entries, observer) => {
+      let order = 0
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        observer.unobserve(entry.target)
+        const card = entry.target as HTMLElement
+        card.style.setProperty('--bento-order', String(Math.min(order, 4)))
+        card.dataset.entrance = 'visible'
+        order++
+      }
+    })
+
+provide('bentoEntrance', entrance)
+onScopeDispose(() => entrance?.disconnect())
 </script>
 
 <template>

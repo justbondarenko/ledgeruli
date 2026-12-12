@@ -27,7 +27,7 @@ const kind = computed(() => {
       <Skeleton v-if="!section" class="h-10 w-full max-w-md" />
       <ListSkeleton :kind="kind" :has-eur="hasEur" />
     </template>
-    <BentoGrid v-else-if="kind === 'home'">
+    <BentoGrid v-else-if="kind === 'home'" skeleton>
       <BentoGridCard v-for="i in 2" :key="i" :cols="2">
         <Skeleton class="h-40 rounded-2xl" />
       </BentoGridCard>
@@ -39,7 +39,7 @@ const kind = computed(() => {
       </div>
       <Skeleton class="h-60 rounded-2xl" />
     </div>
-    <AnalyticsGrid v-else-if="kind === 'analytics'">
+    <AnalyticsGrid v-else-if="kind === 'analytics'" skeleton>
       <template #annual-limit><Skeleton class="min-h-44 rounded-2xl" /></template>
       <template #vat-limit><Skeleton class="min-h-44 rounded-2xl" /></template>
       <template #totals>

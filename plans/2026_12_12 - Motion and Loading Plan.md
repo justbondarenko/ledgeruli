@@ -95,6 +95,8 @@ The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the
 - [x] 8 · S13. Show annual income in USD and optional EUR first, then GEL, tax and payments.
 - [x] 9 · S13. Keep the original status gradients. Group the title and period, put the status badge on the right, and emphasize the amount used over the cap. Keep percentages in the bar. Replace zero remaining with the next step when over the limit.
 - [x] 10 · S13. Connect the selected month to its detail panel with a single moving highlight and curved joins. Use the same selection for hover, focus and touch in Analytics and the gallery.
+- [x] 11 · S13. Fade each bento card in once on Home and Analytics. Stagger cards entering together by 70 ms and fade each for 260 ms. Show skeletons and reduced-motion views immediately.
+- [ ] **Verify after review** — Use **Replay grid** in [Banners, totals and charts](http://localhost:3000/design-system#s-analytics). Compare both pages on desktop and mobile, scroll to the charts and back, and check keyboard focus and reduced motion. Adjust **Bento card fade** and **Delay between bento cards** in Timings.
 - [ ] **Verify after review** — Move across the first, middle and last months in both ranges. Check the join on narrow layouts, with keyboard focus and with reduced motion.
 - [ ] **Verify after review** — Compare the revised limit cards in both themes and on narrow screens. Check the reading order, progress label contrast and warning notes.
 - [ ] **Verify after review** — Compare Empty, Normal, Warning and Exceeded in the gallery, including reduced motion. Check the percentage at the start and end of the fill and compare totals with and without EUR.

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ emptyRates?: boolean }>()
+defineProps<{ emptyRates?: boolean; skeleton?: boolean }>()
 </script>
 
 <template>
-  <BentoGrid :min-row-height="184">
+  <BentoGrid :min-row-height="184" :skeleton="skeleton">
     <BentoGridCard :cols="2">
       <slot name="annual-limit" />
     </BentoGridCard>

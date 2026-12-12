@@ -88,7 +88,6 @@ function onYearSelect(value: unknown) {
 
     <AnalyticsGrid
       v-else-if="data"
-      class="motion-safe:motion-enter"
       :empty-rates="!data.rolling12m.fx.usd && !data.rolling12m.fx.eur"
     >
       <template #annual-limit>
