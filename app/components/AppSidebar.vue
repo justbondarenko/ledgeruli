@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sidebar'
 
 const route = useRoute()
+const target = useState('pending-destination', () => '')
 const { state } = useSidebar()
 </script>
 
@@ -36,6 +37,7 @@ const { state } = useSidebar()
             >
               <NuxtLink
                 :to="link.to"
+                :data-navigating="target === link.to"
                 :aria-label="link.label"
                 :aria-current="isNavLinkActive(route.path, link) ? 'page' : undefined"
               >
@@ -58,6 +60,7 @@ const { state } = useSidebar()
             >
               <NuxtLink
                 :to="link.to"
+                :data-navigating="target === link.to"
                 :aria-label="link.label"
                 :aria-current="isNavLinkActive(route.path, link) ? 'page' : undefined"
               >

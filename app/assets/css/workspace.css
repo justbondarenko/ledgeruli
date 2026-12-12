@@ -261,6 +261,10 @@
 .bottom-nav {
   display: none;
 }
+.workspace a[data-navigating='true'] {
+  background: var(--muted);
+  color: var(--foreground);
+}
 .workspace-content {
   width: 100%;
   flex: 1;
@@ -270,11 +274,26 @@
   min-width: 0;
   outline: none;
 }
-.workspace-content > * {
+.page-stack {
+  position: relative;
   min-width: 0;
-  @media screen and (prefers-reduced-motion: no-preference) {
-    animation: fade-up var(--motion-page);
+}
+.page-stack > .workspace-page-leave-active {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .page-stack > .workspace-page-enter-active {
+    animation: workspace-arrive var(--motion-page) both;
   }
+  .page-stack > .workspace-page-leave-active {
+    animation: quiet-fade var(--motion-page-exit-duration) ease-in reverse both;
+  }
+}
+@keyframes workspace-arrive {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
 }
 .skip-link {
   position: fixed;
@@ -591,6 +610,15 @@
 .profile-panels .bank-account > div {
   min-width: 0;
 }
+.filing-step [tabindex='-1'] {
+  scroll-margin-block-start: 9rem;
+  border-radius: 6px;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .filing-step {
+    animation: workspace-arrive var(--motion-enter-up);
+  }
+}
 .filing-progress {
   border-radius: 16px;
   background: var(--muted);
@@ -754,5 +782,27 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .bottom-nav :is(a, button) {
+    transition: color var(--motion-control), background-color var(--motion-control);
+  }
+  .bottom-nav :is(a[data-navigating='true'], button[data-state='open']) {
+    background: #222326;
+    color: white;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bottom-nav svg {
+      transition: transform var(--motion-attention);
+    }
+    .bottom-nav [aria-current='page'] svg {
+      transform: translateY(-1px);
+    }
+    .bottom-nav :is(a, button):active svg {
+      transform: scale(0.9);
+      transition-duration: var(--motion-press-duration);
+    }
   }
 }

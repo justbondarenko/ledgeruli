@@ -5,6 +5,7 @@ import { formatCalendarDate, formatPeriod } from '#shared/utils/dates'
 
 const { today, month, active, upcoming, filings } = useFilingCalendar()
 const { error, refresh, status } = filings
+const refreshing = useDelayedLoading(() => status.value === 'pending' && !error.value)
 </script>
 
 <template>
@@ -27,7 +28,12 @@ const { error, refresh, status } = filings
       aria-labelledby="filing-calendar-title"
       class="filing-calendar"
     >
-      <h2 id="filing-calendar-title" class="text-heading-sm">Tax calendar</h2>
+      <div class="flex items-center justify-between gap-sm">
+        <h2 id="filing-calendar-title" class="text-heading-sm">Tax calendar</h2>
+        <span role="status" class="inline-flex items-center gap-xs text-label-md text-muted-foreground">
+          <template v-if="refreshing"><StatusIcon kind="data" class="size-4" />Updating…</template>
+        </span>
+      </div>
       <dl class="grid gap-md">
         <div>
           <dt class="text-label-md text-muted-foreground">Current tax period</dt>

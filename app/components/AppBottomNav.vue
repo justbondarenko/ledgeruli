@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sheet'
 
 const route = useRoute()
+const target = useState('pending-destination', () => '')
 const primaryOrder = [homeLink.to, '/ledger', '/invoices', '/declarations']
 const primaryLinks = primaryOrder.flatMap((to) => navLinks.filter((link) => link.to === to))
 const moreLinks = [...navLinks.filter((link) => !primaryOrder.includes(link.to)), ...footerItems]
@@ -25,6 +26,7 @@ const moreActive = computed(() => moreLinks.some((link) => isNavLinkActive(route
       <li v-for="link in primaryLinks" :key="link.to">
         <NuxtLink
           :to="link.to"
+          :data-navigating="target === link.to"
           :aria-current="isNavLinkActive(route.path, link) ? 'page' : undefined"
         >
           <component :is="link.icon" /><span>{{ link.label }}</span>
@@ -52,6 +54,7 @@ const moreActive = computed(() => moreLinks.some((link) => isNavLinkActive(route
               <SheetClose v-for="link in moreLinks" :key="link.to" as-child>
                 <NuxtLink
                   :to="link.to"
+                  :data-navigating="target === link.to"
                   :aria-current="isNavLinkActive(route.path, link) ? 'page' : undefined"
                 >
                   <component :is="link.icon" /><span>{{ link.label }}</span
