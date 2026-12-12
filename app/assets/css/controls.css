@@ -499,6 +499,9 @@
 [data-slot='select-content'] [data-slot='select-group'] {
   padding: 0;
 }
+[data-slot='select-item'] + [data-slot='select-item'] {
+  margin-block-start: 3px;
+}
 /* An ellipsis trigger is much narrower than its longest action. */
 :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) {
   width: max-content;
