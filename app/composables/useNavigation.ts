@@ -1,11 +1,11 @@
 import type { Component } from 'vue'
 import {
-  Building2,
   ChartColumn,
   CircleHelp,
   ClipboardCheck,
   FileText,
   House,
+  Settings,
   Table2,
   Users,
 } from '@lucide/vue'
@@ -39,7 +39,7 @@ export const navLinks: NavLink[] = [
 
 export const footerItems: NavLink[] = [
   { to: '/help', label: 'Help', icon: CircleHelp },
-  { to: '/profile', label: 'Profile', icon: Building2 },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export function isNavLinkActive(path: string, link: NavLink) {

@@ -37,15 +37,16 @@ test('animates the page colors, appearance indicator and sidebar when switching'
     .toEqual(expect.arrayContaining(['sidebar-gap width', 'sidebar-container width']))
 })
 
-test('keeps a saved dark preference when opening an old settings bookmark', async ({ page }) => {
+test('keeps a saved dark preference when opening an old profile bookmark', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('gil-design-system', 'claude')
     localStorage.setItem('gil-theme', 'dark')
   })
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/settings')
-  await expect(page).toHaveURL(/\/profile$/)
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await page.goto('/profile')
+  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page).toHaveTitle('Settings - Ledgeruli')
+  await expect(page.getByRole('tab', { name: 'Profile', selected: true })).toBeVisible()
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 17, 19)')
   await expect(page.locator('html')).not.toHaveAttribute('data-theme')
   await expect(
@@ -58,6 +59,91 @@ test('keeps a saved dark preference when opening an old settings bookmark', asyn
   await chooseAppearance(page, 'Dark')
   await expect(group.getByRole('button', { pressed: true })).toHaveCount(1)
   await expect(group.getByRole('button', { name: 'Dark', pressed: true })).toBeVisible()
+})
+
+test('accepts new and replacement Telegram tokens without displaying the saved value', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const clipboardValues = [null, '12345:first-token', '12345', ' 12345:replacement-token ']
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async readText() {
+          const value = clipboardValues.shift()
+          if (value === null) throw new DOMException('Clipboard access denied', 'NotAllowedError')
+          return value ?? ''
+        },
+      },
+    })
+  })
+  let connection: { hasBotToken: boolean; chatId: string | null } = {
+    hasBotToken: false,
+    chatId: null,
+  }
+  const submitted: unknown[] = []
+  await page.route('**/api/notifications/telegram', (route) => {
+    if (route.request().method() === 'PUT') {
+      const request = route.request().postDataJSON()
+      submitted.push(request)
+      connection = { hasBotToken: true, chatId: request.chatId }
+    }
+    return route.fulfill({ json: connection })
+  })
+  await page.goto('/settings')
+  await page
+    .locator('header[data-slot="page-header"]')
+    .getByRole('tab', { name: 'Notifications' })
+    .click()
+
+  const botToken = page.getByLabel('Bot token', { exact: true })
+  const chatId = page.getByLabel('Chat ID', { exact: true })
+  const tokenStatus = page.locator('#notification-bot-token-status')
+  await expect(tokenStatus).toHaveText('No token saved')
+  await expect(botToken).toHaveAttribute('type', 'text')
+  await expect(botToken).toHaveAttribute('autocomplete', 'off')
+  await expect(botToken).toHaveValue('')
+  await expect(botToken).not.toHaveAttribute('placeholder', '••••••')
+  await expect(page.locator('input[type="password"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /(?:show|hide) bot token/i })).toHaveCount(0)
+
+  const pasteBotToken = page.getByRole('button', { name: 'Paste bot token' })
+  const pasteChatId = page.getByRole('button', { name: 'Paste chat ID' })
+  await pasteBotToken.click()
+  await expect(
+    page.getByText('Clipboard access is unavailable. Paste directly into the field.'),
+  ).toBeVisible()
+  await expect(botToken).toBeFocused()
+
+  await pasteBotToken.click()
+  await expect(botToken).toHaveValue('12345:first-token')
+  await pasteChatId.click()
+  await expect(chatId).toHaveValue('12345')
+  expect(submitted).toHaveLength(0)
+  await page.getByRole('button', { name: 'Save connection' }).click()
+  await expect(tokenStatus).toHaveText('Token saved')
+  await expect(botToken).toHaveValue('')
+  await expect(botToken).toHaveAttribute('placeholder', '••••••')
+  await expect(chatId).toHaveValue('')
+  await expect(chatId).toHaveAttribute('placeholder', '••••••')
+  await expect(page.getByRole('button', { name: 'Disconnect' })).toHaveAttribute(
+    'data-variant',
+    'destructive',
+  )
+
+  await page.getByRole('button', { name: 'Show chat ID' }).click()
+  await expect(chatId).toHaveValue('12345')
+  await page.getByRole('button', { name: 'Hide chat ID' }).click()
+  await expect(chatId).toHaveValue('')
+
+  await pasteBotToken.click()
+  await expect(botToken).toHaveValue('12345:replacement-token')
+  expect(submitted).toHaveLength(1)
+  await page.getByRole('button', { name: 'Save connection' }).click()
+  await expect(botToken).toHaveValue('')
+  expect(submitted).toEqual([
+    { botToken: '12345:first-token', chatId: '12345' },
+    { botToken: '12345:replacement-token', chatId: '12345' },
+  ])
 })
 
 test('follows the device until overridden and remembers the choice across reloads and tabs', async ({
