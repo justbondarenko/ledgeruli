@@ -73,7 +73,6 @@ const { state } = useSidebar()
       </nav>
       <div class="rail-control">
         <SidebarTrigger data-testid="sidebar-trigger" aria-label="Toggle sidebar" />
-        <AppVersion v-if="state === 'expanded'" class="ml-auto self-center text-white/60" />
       </div>
     </SidebarFooter>
   </Sidebar>

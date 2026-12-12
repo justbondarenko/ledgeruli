@@ -155,6 +155,7 @@ async function confirmDelete() {
         <TabsList v-segment aria-label="Settings sections">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
+          <TabsTrigger value="about">About</TabsTrigger>
         </TabsList>
       </header>
       <TabsContent value="profile" as-child>
@@ -292,6 +293,17 @@ async function confirmDelete() {
       </TabsContent>
       <TabsContent value="notifications">
         <TelegramNotifications v-if="notificationsOpened" />
+      </TabsContent>
+      <TabsContent value="about">
+        <Card class="max-w-md">
+          <CardHeader class="flex flex-row items-center gap-md">
+            <img src="/ledgeruli.svg" width="40" height="40" alt="" />
+            <div class="grid gap-xs">
+              <CardTitle>Ledgeruli</CardTitle>
+              <AppVersion class="text-muted-foreground" />
+            </div>
+          </CardHeader>
+        </Card>
       </TabsContent>
     </Tabs>
 

@@ -67,7 +67,6 @@ const moreActive = computed(() => moreLinks.some((link) => isNavLinkActive(route
                 <span class="font-medium">Appearance</span>
                 <AppearanceToggle />
               </div>
-              <AppVersion class="self-end text-muted-foreground" />
             </SheetFooter>
           </SheetContent>
         </Sheet>
