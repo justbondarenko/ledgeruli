@@ -34,17 +34,20 @@ const kind = computed(() => {
       </div>
       <Skeleton class="h-60 rounded-2xl" />
     </div>
-    <div v-else-if="kind === 'analytics'" class="grid gap-lg md:grid-cols-2">
-      <Skeleton v-for="i in 2" :key="i" class="h-48 rounded-2xl" />
-      <div class="@container rounded-2xl border p-base md:col-span-2">
-        <Skeleton class="mb-3 h-6 w-32" />
-        <div class="grid grid-cols-2 gap-3 @min-[640px]:grid-cols-4">
-          <Skeleton v-for="i in 4" :key="i" class="h-32 rounded-xl" />
+    <AnalyticsGrid v-else-if="kind === 'analytics'">
+      <template #annual-limit><Skeleton class="min-h-44 rounded-2xl" /></template>
+      <template #vat-limit><Skeleton class="min-h-44 rounded-2xl" /></template>
+      <template #totals>
+        <div class="@container rounded-2xl border p-base">
+          <Skeleton class="mb-3 h-6 w-32" />
+          <div class="grid grid-cols-1 gap-3 @min-[320px]:grid-cols-2 @min-[640px]:grid-cols-4">
+            <Skeleton v-for="i in 4" :key="i" class="h-32 rounded-xl" />
+          </div>
         </div>
-      </div>
-      <Skeleton class="h-80 rounded-2xl md:col-span-2" />
-      <Skeleton class="h-80 rounded-2xl md:col-span-2" />
-    </div>
+      </template>
+      <template #income><Skeleton class="min-h-96 rounded-2xl" /></template>
+      <template #rates><Skeleton class="min-h-96 rounded-2xl" /></template>
+    </AnalyticsGrid>
     <template v-else-if="kind === 'declaration-assistant'">
       <Skeleton class="h-20 rounded-xl" />
       <div class="grid gap-base rounded-xl border p-base">

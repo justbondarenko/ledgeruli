@@ -13,19 +13,30 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 const replay = ref(0)
 const chartReplay = ref(0)
 const includeEur = ref(true)
-const level = ref<ThresholdSeverity>('normal')
+const level = ref<ThresholdSeverity | 'empty'>('normal')
 const thresholds = {
+  empty: { usedGel: '0', remainingGel: '500000', percentUsed: '0' },
   normal: { usedGel: '120000', remainingGel: '380000', percentUsed: '24' },
   warning: { usedGel: '425000', remainingGel: '75000', percentUsed: '85' },
   exceeded: { usedGel: '510000', remainingGel: '0', percentUsed: '102' },
 }
 const threshold = computed<ThresholdStatus>(() => ({
   ...thresholds[level.value],
-  severity: level.value,
+  severity: level.value === 'empty' ? 'normal' : level.value,
   limitGel: '500000',
   windowStart: '2027-01-01',
   windowEnd: '2027-12-31',
 }))
+
+const vatThreshold: ThresholdStatus = {
+  usedGel: '120000',
+  remainingGel: '0',
+  percentUsed: '120',
+  severity: 'exceeded',
+  limitGel: '100000',
+  windowStart: '2026-09-01',
+  windowEnd: '2027-08-31',
+}
 
 const months = Array.from({ length: 16 }, (_, index): AnalyticsMonthBucket => {
   const month = new Date(Date.UTC(2026, 8 + index, 1)).toISOString().slice(0, 7)
@@ -83,7 +94,7 @@ const fx = {
       aria-label="Threshold state"
       @update:model-value="
         (value) => {
-          if (value === 'normal' || value === 'warning' || value === 'exceeded') level = value
+          if (value === 'empty' || value === 'normal' || value === 'warning' || value === 'exceeded') level = value
         }
       "
     >
@@ -91,33 +102,59 @@ const fx = {
         key
       }}</ToggleGroupItem>
     </ToggleGroup>
-    <AnalyticsThresholdProgressCard title="Sample annual turnover" :threshold="threshold" />
     <div class="flex flex-wrap gap-sm">
       <Button variant="outline" @click="includeEur = !includeEur">
         {{ includeEur ? 'Hide EUR total' : 'Show EUR total' }}
       </Button>
+      <Button variant="outline" @click="chartReplay++">
+        <RotateCcw data-icon="inline-start" /> Replay charts
+      </Button>
     </div>
-    <AnalyticsYearSummary
-      :summary="{
-        year: 2027,
-        totalGel: '19155',
-        taxGel: '191.55',
-        totalUsd: '5700',
-        totalEur: '1200',
-        hasEur: includeEur,
-        transactionCount: 24,
-      }"
-    />
-    <Button class="self-start" variant="outline" @click="chartReplay++">
-      <RotateCcw data-icon="inline-start" /> Replay charts
-    </Button>
-    <AnalyticsMonthlyTurnoverChart
-      :key="`income-${chartReplay}`"
-      :rolling-months="rolling"
-      :year-months="year"
-      :selected-year="2027"
-    />
-    <AnalyticsFxRateTrendCard :key="`fx-${chartReplay}`" :months="rolling" :fx="fx" />
+    <AnalyticsGrid>
+      <template #annual-limit>
+        <AnalyticsThresholdProgressCard
+          title="Sample annual turnover"
+          :threshold="threshold"
+          window-label="Jan – Dec 2027"
+          featured
+          warning-note="Getting close to ₾ 500,000 this year. Income above ₾ 500,000 is taxed at 3% instead of 1%."
+          exceeded-note="Over ₾ 500,000 this year — income above this limit is taxed at 3%. Check in with your accountant."
+        />
+      </template>
+      <template #vat-limit>
+        <AnalyticsThresholdProgressCard
+          title="100k GEL VAT limit"
+          :threshold="vatThreshold"
+          window-label="Last 12 months"
+          featured
+          exceeded-note="Reached ₾ 100,000 in the last 12 months. Message your accountant to confirm your VAT setup."
+        />
+      </template>
+      <template #totals>
+        <AnalyticsYearSummary
+          :summary="{
+            year: 2027,
+            totalGel: '19155',
+            taxGel: '191.55',
+            totalUsd: '5700',
+            totalEur: '1200',
+            hasEur: includeEur,
+            transactionCount: 24,
+          }"
+        />
+      </template>
+      <template #income>
+        <AnalyticsMonthlyTurnoverChart
+          :key="`income-${chartReplay}`"
+          :rolling-months="rolling"
+          :year-months="year"
+          :selected-year="2027"
+        />
+      </template>
+      <template #rates>
+        <AnalyticsFxRateTrendCard :key="`fx-${chartReplay}`" :months="rolling" :fx="fx" />
+      </template>
+    </AnalyticsGrid>
     <DeclarationEntryValues
       period="2026-09"
       :field15="null"

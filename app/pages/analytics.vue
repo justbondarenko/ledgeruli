@@ -44,7 +44,7 @@ function onYearSelect(value: unknown) {
 
 <template>
   <div class="flex w-full flex-col gap-lg">
-    <PageHeader title="Analytics" eyebrow="Limits & income">
+    <PageHeader title="Analytics" class="analytics-heading">
       <template v-if="data && data.availableYears.length > 0" #actions>
         <Select :model-value="String(data.selectedYear)" @update:model-value="onYearSelect">
           <SelectTrigger
@@ -86,8 +86,12 @@ function onYearSelect(value: unknown) {
       data-testid="analytics-loading"
     />
 
-    <div v-else-if="data" class="flex min-w-0 flex-col gap-lg motion-safe:motion-enter">
-      <div class="analytics-bento-row">
+    <AnalyticsGrid
+      v-else-if="data"
+      class="motion-safe:motion-enter"
+      :empty-rates="!data.rolling12m.fx.usd && !data.rolling12m.fx.eur"
+    >
+      <template #annual-limit>
         <ThresholdProgressCard
           :title="`${data.selectedYear} 1% tax limit`"
           :threshold="data.thresholds.sbs500k"
@@ -97,7 +101,8 @@ function onYearSelect(value: unknown) {
           exceeded-note="Over ₾ 500,000 this year — income above this limit is taxed at 3%. Check in with your accountant."
           test-id="sbs-threshold-card"
         />
-
+      </template>
+      <template #vat-limit>
         <ThresholdProgressCard
           title="100k GEL VAT limit"
           :threshold="data.thresholds.vat100k"
@@ -107,31 +112,26 @@ function onYearSelect(value: unknown) {
           exceeded-note="Reached ₾ 100,000 in the last 12 months. Message your accountant to confirm your VAT setup."
           test-id="vat-threshold-card"
         />
-      </div>
-
-      <AnalyticsYearSummary :summary="data.yearSummary" />
-
-      <MonthlyTurnoverChart
-        :rolling-months="data.rolling12m.months"
-        :year-months="data.yearSummary.months"
-        :selected-year="data.selectedYear"
-      />
-
-      <FxRateTrendCard :months="data.rolling12m.months" :fx="data.rolling12m.fx" />
-    </div>
+      </template>
+      <template #totals>
+        <AnalyticsYearSummary :summary="data.yearSummary" />
+      </template>
+      <template #income>
+        <MonthlyTurnoverChart
+          :rolling-months="data.rolling12m.months"
+          :year-months="data.yearSummary.months"
+          :selected-year="data.selectedYear"
+        />
+      </template>
+      <template #rates>
+        <FxRateTrendCard :months="data.rolling12m.months" :fx="data.rolling12m.fx" />
+      </template>
+    </AnalyticsGrid>
   </div>
 </template>
 
 <style scoped>
-.analytics-bento-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 16px;
-}
-@media (max-width: 980px) {
-  .analytics-bento-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.analytics-heading {
+  padding-bottom: 12px;
 }
 </style>
