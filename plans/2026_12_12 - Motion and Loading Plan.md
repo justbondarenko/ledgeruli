@@ -2,7 +2,7 @@
 
 # Ledgeruli motion and loading plan
 
-**S0 baseline complete · Icons, S1 and S2 committed in `9f71aad` with verification pending · S3 ready for manual review · S4 pending**
+**Implementation through S13, including S10A, is committed and ready for manual review.** Verification remains pending. The S0 baseline is in `077ee01`, the icons and S1–S2 in `9f71aad`, and S3 in `59a30a6`.
 
 This is the UI polish checklist for the 12 December 2026 audit of `ui-polish` at `a0fa8c4`. The local design reference is `docs/DESIGN.md`.
 
@@ -14,25 +14,60 @@ The audit covered source review and selected Chromium flows at 1366 × 850 and a
 
 ## Progress
 
-Update this table and the numbered checkboxes together. An unchecked item starts as `pending`. Mark the active item `in_progress`, check it when complete, and record a reason for any cancellation. Mark a stage `completed` only after verification. Record the date, results and any outstanding gaps in the last column. Review each stage before starting the next.
+Update this table and the numbered checkboxes together. An unchecked item starts as `pending`. Mark the active item `in_progress`, check it when complete, and record a reason for any cancellation. Mark a stage `completed` only after verification. Record the date, results and any outstanding gaps in the last column. On 12 December the owner requested one review after the remaining implementation stages. All verification items stay open until authorized and completed.
 
 | Stage | Component | Priority | Effort estimate | Status | Verification notes |
 | --- | --- | --- | --- | --- | --- |
 | [S0](#s0) | Shared motion and loading patterns | Foundation | Medium | in_progress | Baseline completed at 077ee01 on 12 December 2026. Animated icon verification pending. |
 | [S1](#s1) | Filter, search and pagination feedback | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
 | [S2](#s2) | Form loaders, validation and [animated numbers](#animated-numbers) | High | Medium | in_progress | Forms and app-wide NumberFlow integration implemented 12 December 2026. Manual review and verification pending. |
-| [S3](#s3) | Empty, error and retry panel transitions | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
-| [S4](#s4) | Buttons, loaders and action feedback | High | Medium | pending | — |
-| [S5](#s5) | Page transitions and navigation progress | High | Medium–large | pending | — |
-| [S6](#s6) | Skeletons and first-load layout | High | Large | pending | — |
-| [S7](#s7) | Attachment rows, upload indicators and previews | High | Medium | pending | — |
-| [S8](#s8) | Declaration Assistant step transitions | High | Medium | pending | — |
-| [S9](#s9) | Lists, tables, cards and editable rows | Medium | Large | pending | — |
-| [S10](#s10) | Modals, drawers and nested overlays | Medium | Medium | pending | — |
-| [S10A](#s10a) | Dropdown morphing, selects, menus and popovers | Medium | Medium | pending | — |
-| [S11](#s11) | Tabs, segmented controls and navigation | Medium | Medium | pending | — |
-| [S12](#s12) | Copy buttons, alerts and notifications | Medium | Small | pending | — |
-| [S13](#s13) | Analytics, totals and hero artwork | Lower | Medium | pending | — |
+| [S3](#s3) | Empty, error and retry panel transitions | High | Medium | in_progress | Committed in `59a30a6` on 12 December 2026. Verification pending. |
+| [S4](#s4) | Buttons, loaders and action feedback | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S5](#s5) | Page transitions and navigation progress | High | Medium–large | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S6](#s6) | Skeletons and first-load layout | High | Large | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S7](#s7) | Attachment rows, upload indicators and previews | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S8](#s8) | Declaration Assistant step transitions | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S9](#s9) | Lists, tables, cards and editable rows | Medium | Large | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S10](#s10) | Modals, drawers and nested overlays | Medium | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S10A](#s10a) | Dropdown morphing, selects, menus and popovers | Medium | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S11](#s11) | Tabs, segmented controls and navigation | Medium | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S12](#s12) | Copy buttons, alerts and notifications | Medium | Small | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+| [S13](#s13) | Analytics, totals and hero artwork | Lower | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
+
+## Review guide
+
+The following commits group S4–S13 by shared component or screen. Use the commit IDs to locate the changes behind review annotations.
+
+| Area | Commit |
+| --- | --- |
+| Overlays, selection and row motion | `81d6fc8` |
+| Action buttons and clipboard feedback | `6cc2422` |
+| Appearance icons | `cf9236d` |
+| Page transitions, navigation and skeletons | `daec16b` |
+| Ledger, record dialogs and attachments | `f9963bc` |
+| Clients, settings and Telegram | `9542608` |
+| Invoice editor and document actions | `37f4449` |
+| Home and declaration steps | `d1661e4` |
+| Analytics charts and thresholds | `de1ce2e` |
+| Design system gallery and timing controls | `2db8908` |
+
+Use [Design system](http://localhost:3000/design-system) → Components to jump between examples. Timings applies to the whole tab until reset or reload. Each example uses local data. Copy controls write to the clipboard and links to application routes open the actual workspace.
+
+| Stage | Example | What to annotate |
+| --- | --- | --- |
+| S4 | [Buttons](http://localhost:3000/design-system#s-buttons) | Compare fast, delayed and failed sends and deletes. Try Cancel, Download sample and Copy. Adjust Button result drawing in Timings. |
+| S5 | [Page transitions](http://localhost:3000/design-system#s-pages) | Compare Switch page with Slow navigation. Cancel or reverse a switch. Check real Back navigation separately. |
+| S6 | [Skeleton](http://localhost:3000/design-system#s-skeleton) | Switch page layouts and toggle Include EUR. The first Ledger request reserves three metrics until the response establishes whether EUR exists. |
+| S7 | [Sheets and file previews](http://localhost:3000/design-system#s-sheets) | Add and remove long names. Open an image and the slow sample PDF. The PDF uses the browser's iframe load event, which cannot confirm its internal viewer rendered every page. |
+| S8 | [Declaration steps](http://localhost:3000/design-system#s-steps) | Scroll past ten records, move forward and back and try a mismatch. The actual verification region uses the section skeleton and a status announcement. |
+| S9 | [Lists and pagination](http://localhost:3000/design-system#s-lists) | Add, edit and delete. Compare cards with tables. Filters and page changes replace the group. Check line item focus in an actual unsaved invoice draft. |
+| S10 | [Overlays](http://localhost:3000/design-system#s-overlays) · [Record details](http://localhost:3000/design-system#s-lists) | Try rapid dismissal, View → Edit and View → Delete. Compare the bottom drawer and right-hand preview. |
+| S10A | [Dropdowns and menus](http://localhost:3000/design-system#s-menus) | Start with the Ledger year and month selectors. Compare nested menus and calendar placement near screen edges. Entry and exit are tunable separately. |
+| S11 | [Tabs](http://localhost:3000/design-system#s-tabs) · [Switches](http://localhost:3000/design-system#s-switches) | Compare different label widths, Settings drafts, the narrow invoice preview and the mobile dock. |
+| S12 | [Feedback](http://localhost:3000/design-system#s-feedback) | Copy the sample repeatedly, retry the warning and stack sample toasts. The treasury check now waits for the existing clipboard write to succeed. |
+| S13 | [Banners, totals and charts](http://localhost:3000/design-system#s-analytics) | Change thresholds, date range and FX currency. Move between points by pointer and keyboard. Tooltips show the current rate immediately while detail totals roll. |
+
+**Review status, 12 December 2026** — No new tests, lint, typecheck, builds, automated browser checks or screenshots were run for this implementation pass. Audit observations below describe the original screens. Log annotations by stage, screen, action and expected change. Keep the production icon rollout and definition of done open for review.
 
 ## Motion baseline
 
@@ -50,6 +85,7 @@ The app already has panel and drawer motion, a sliding appearance indicator, sid
 | Panel entrance / exit | 300 / 180 ms |
 | Dropdown expansion / collapse | 150–200 / 100–150 ms |
 | Rail and appearance | 320 ms |
+| Appearance icon drawing | System 1,000 ms · Light 900 ms · Dark 600 ms |
 | Numbers from zero / live updates | 640 / 260 ms |
 | Chart updates | 300–400 ms |
 | Skeleton cycle | 1,600 ms |
@@ -75,7 +111,12 @@ Use the shared `StatusIcon` component by role. Preview all five roles at [Animat
 | `form` | `svg-spinners:3-dots-bounce` | Beside a pending field or form calculation such as an exchange rate. Avoid a second loader for a submit button already showing progress. | S2 |
 | `data` | `svg-spinners:blocks-shuffle-3` | Once per waiting page or data region when no useful content or matching skeleton is ready. Keep valid results visible during refresh. | S1, S3, S5, S6, S8 |
 | `danger` | `line-md:alert-loop` | One warning beside the destructive confirmation prompt. Keep ordinary row actions static. The confirm button uses the ring while the operation runs. | S4, S10 |
-| `success` | `line-md:confirm-circle` | Draw once after a successful save, submission or copy. Replay on the next confirmed success. Keep persistent status badges static. | S4, S8, S12 |
+| `success` | `line-md:confirm-circle` | Draw once after a successful save or submission. Replay on the next confirmed success. Keep persistent status badges static. | S4, S8, S12 |
+| Delete | `line-md:trash` | On confirmed deletion, use the button if it persists or the confirmation toast if the row or dialog disappears. | S4, S7, S10 |
+| Cancel | `line-md:cancel` | Draw during dismissal, capped at the panel exit time. | S4, S10 |
+| Send | `line-md:telegram` | Only on the initiating reminder button after Telegram send succeeds. | S4 |
+| Download | `line-md:download` | Acknowledge the browser handoff or opening the invoice print view. | S4, S7 |
+| Copy | Lucide `Check` | Show immediately after a successful clipboard write for 800 ms. Skip the ring and stroke drawing. | S12 |
 
 Use one persistent live region per operation. Keep icons decorative. Under reduced motion or print, show complete, static shapes. Keep print documents free of loading overlays.
 
@@ -89,11 +130,13 @@ S0 supplies the icons and examples. Check each item below after review of the pr
 - [ ] **Forms · S2.** Place the bouncing dots next to the pending exchange rate in Record and Mark paid. Clear them on success, error or cancellation.
 - [ ] **Pages and data · S1, S3, S5, S6, S8.** Use the blocks for a blank waiting surface. Check initial load, filters, retries and declaration verification without duplicating skeletons or navigation progress.
 - [ ] **Destructive confirmations · S4, S10.** Use the warning loop in delete and void prompts. Switch to action progress when confirmed. Keep idle menu and row icons still.
-- [ ] **Success · S4, S8, S12.** Use the one-shot check in the relevant control or success toast after a confirmed save, submission or copy. Failed and cancelled requests must never show it.
+- [ ] **Success · S4, S8, S12.** Use the one-shot check in the relevant control or success toast after a confirmed save or submission. Failed and cancelled requests must never show it.
+
+- [ ] **Action results · S4, S12.** Review Delete, Cancel, Send, Download and Copy in the gallery and production controls. Confirm the result never plays on a failed request.
 
 ## Stage checklists
 
-Paths are relative to the project root. Line numbers refer to the audit revision. Present each stage or revision for user review and stop before verification. Only after user sign-off or an explicit testing request, run the authorized checks. The planned checks are `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and the focused Playwright command listed below. Record the results above. Proposed commits are for future review.
+Paths are relative to the project root. Line numbers refer to the audit revision. Present the combined changes for owner review before verification. Only after user sign-off or an explicit testing request, run the authorized checks. The planned checks are `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and the focused Playwright command listed below. Record the results above. Proposed commits are for future review.
 
 <a id="s0"></a>
 
@@ -227,16 +270,20 @@ Align status icons, retry feedback and panel motion.
 
 **Goal** — Give buttons consistent feedback from press through completion.
 
-**Code finding** [inferred] Record saves, invoice actions and Telegram tests have pending labels. Attachments and filing use spinners. Home’s Mark as filed button disables silently.
+**Shared components** — `ActionButton`, `ActionResultIcon`, `CopyButton`, `ActionIcon`, `ActionLabel`, `ActionMenuTrigger` and `DangerTitle` in `app/components/`. Gallery examples live in `app/components/design-system/Actions.vue` and `app/pages/design-system.vue`.
 
-**Files** — `app/pages/clients/index.vue:83–109,312–333`, `app/pages/settings.vue:104–131,279–301`, `app/pages/invoices/index.vue`, `app/pages/invoices/[id]/index.vue:94–115,280–328`, `app/components/DeclarationBanner.vue:45–55,104–112`, `app/components/profile/TelegramNotifications.vue`.
+**Scope** — Record, client, bank and profile saves, invoice actions, attachment buttons, filing, Telegram settings and debug reminders. Row indicators follow the existing client archive/restore, invoice duplicate and bank default requests by ID. The warning becomes static while a destructive confirmation is busy. Success appears once on the button, in a toast or in the existing result area. Attachment row transitions remain in S7, declaration step transitions in S8 and dialog entrances and exits in S10.
 
-- [ ] S4.1 Preview a stable-width button with hover, press, focus and busy states. Crossfade the leading icon to a delayed ring while keeping the label readable and the action width fixed.
-- [ ] S4.2 Apply the pattern to existing pending states on saves, confirmations, invoice actions, filing and Telegram tests. Use a single check on confirmed success where no toast already confirms it.
-- [ ] S4.3 Show progress beside the affected row when an existing action continues after its menu closes. Keep neighboring actions still. Coordinate destructive prompts with S10.
+- [x] S4.1 Add interactive examples for hover, press, focus and busy states. Reserve both label widths and crossfade the leading icon to the ring after 150 ms.
+- [x] S4.2 Apply the pattern to saves, confirmations, invoice actions, attachments, filing and Telegram tests. Use a single confirmation on success.
+- [x] S4.3 Show progress beside the affected row when an existing action continues after its menu closes. Keep neighboring actions still. Coordinate destructive prompts with S10.
+- [x] S4.3a Give `ActionButton` shared action presets, a click event, a loading prop and an explicit success counter. Use the delayed ring for slow requests and draw the result once on success. Set the default drawing time to 540 ms in Timings.
+- [x] S4.3b Use the trash toast for disappearing rows and dialogs. Start synchronous Cancel and Download feedback without delaying dismissal or navigation. Keep downloaded file completion outside the UI because browser saves have no completion callback.
 - [ ] S4.4 **Verify** — Compare text, icon-only and destructive buttons for immediate and delayed responses. Check for width changes, clipped labels, flashing loaders and duplicate feedback.
 
-`pnpm test:e2e tests/e2e/clients.spec.ts tests/e2e/invoices.spec.ts tests/e2e/invoice-payment.spec.ts tests/e2e/settings.spec.ts tests/e2e/entry.spec.ts`
+**Manual review** — In [Buttons](http://localhost:3000/design-system#s-buttons), compare 50 ms, 1.2 s and Failure. Try Save record, Send test, Delete draft and the icon-only removal. Open either sample row menu and choose Duplicate. In [Overlays](http://localhost:3000/design-system#s-overlays), open Delete record and confirm to see the warning hand off to the ring and success toast. These samples are local and send no messages.
+
+`pnpm test:e2e tests/e2e/design-system.spec.ts tests/e2e/clients.spec.ts tests/e2e/invoices.spec.ts tests/e2e/invoice-payment.spec.ts tests/e2e/settings.spec.ts tests/e2e/entry.spec.ts`
 
 **Proposed commit**
 
@@ -258,11 +305,11 @@ Keep labels stable as actions move between visual states.
 
 **Files** — `app/app.vue`, `app/layouts/default.vue`, `app/assets/css/workspace.css:264–276`, `app/pages/index.vue:22–25`, `app/pages/declarations.vue:20–22`, `app/pages/ledger.vue:88–90,145–157`, `app/pages/analytics.vue:35`, `app/pages/invoices/[id]/print.vue`.
 
-- [ ] S5.1 Acknowledge navigation immediately. After roughly 150 ms use thin route progress while the previous page remains visible, or centered blocks when the destination has an empty loading surface. Avoid showing both.
-- [ ] S5.2 Use the existing navigation and loading states to display a placeholder in the workspace or a pending Ledger record panel when available. Keep route and data timing unchanged.
-- [ ] S5.3 Replace the generic mount animation with one shared transition for the outgoing and incoming page content. Fade the old content as the next page becomes ready, then reveal the new content with a short fade and small vertical movement. Avoid a blank frame, double entrance or extra wait before navigation.
-- [ ] S5.4 Keep the rail, toolbar and dock stationary. Preserve back/forward scroll and focus. Skip page motion for query-only filter changes, print routes and reduced motion.
-- [ ] S5.5 Add a replayable page transition example and separate entry and exit timings to the design system. Use the same transition styles as real route changes.
+- [x] S5.1 Acknowledge navigation immediately. After roughly 150 ms use thin route progress while the previous page remains visible, or centered blocks when the destination has an empty loading surface. Avoid showing both.
+- [x] S5.2 Use the existing navigation and loading states to display a placeholder in the workspace or a pending Ledger record panel when available. Keep route and data timing unchanged.
+- [x] S5.3 Replace the generic mount animation with one shared transition for the outgoing and incoming page content. Fade the old content as the next page becomes ready, then reveal the new content with a short fade and small vertical movement. Avoid a blank frame, double entrance or extra wait before navigation.
+- [x] S5.4 Keep the rail, toolbar and dock stationary. Preserve back/forward scroll and focus. Skip page motion for query-only filter changes, print routes and reduced motion.
+- [x] S5.5 Add a replayable page transition example and separate entry and exit timings to the design system. Use the same transition styles as real route changes.
 - [ ] S5.6 **Verify** — Compare the preview with Home → Ledger, Clients → client details and Back. Check first load, immediate navigation, slow data, interrupted navigation and rapid reversals. Only the active page can receive input.
 
 `pnpm test:e2e tests/e2e/shell.spec.ts tests/e2e/help.spec.ts tests/e2e/ledger.spec.ts tests/e2e/invoices.spec.ts`
@@ -285,10 +332,10 @@ Acknowledge slow routes while keeping the workspace stable.
 
 **Files** — `app/pages/ledger.vue:189–211`, `app/assets/css/workspace.css:394–399,531–559`, `app/pages/analytics.vue:78–86`, `app/pages/index.vue:67–80,104–166`, `app/components/profile/TelegramNotifications.vue:166–173`, `app/assets/css/main.css:216–223`.
 
-- [ ] S6.1 Reuse the real metric grid, desktop table columns and mobile card layouts in initial list placeholders.
-- [ ] S6.2 Cover Home, Analytics, Filed declarations and Assistant verification with section-sized placeholders.
-- [ ] S6.3 Cover client details, invoice details and editor, Settings and Telegram with realistic header, document and form placeholders.
-- [ ] S6.4 Hide decorative skeletons from assistive technology and provide one accessible status per loading region. Use the data blocks only where no meaningful skeleton fits.
+- [x] S6.1 Reuse the real metric grid, desktop table columns and mobile card layouts in initial list placeholders.
+- [x] S6.2 Cover Home, Analytics, Filed declarations and Assistant verification with section-sized placeholders.
+- [x] S6.3 Cover client details, invoice details and editor, Settings and Telegram with realistic header, document and form placeholders.
+- [x] S6.4 Hide decorative skeletons from assistive technology and provide one accessible status per loading region. Use the data blocks only where no meaningful skeleton fits.
 - [ ] S6.5 **Verify** — Confirm that the first list item appears near the start of its placeholder on mobile and desktop. Check one and two currencies, short and long lists, dark mode and reduced motion. Skip a placeholder flash on immediate responses. Coordinate with S5 so route progress and skeletons do not compete.
 
 `pnpm test:e2e tests/e2e/ledger.spec.ts tests/e2e/shell.spec.ts tests/e2e/analytics.spec.ts tests/e2e/client-detail.spec.ts tests/e2e/invoices.spec.ts tests/e2e/settings.spec.ts`
@@ -311,9 +358,9 @@ Reserve space for real content and avoid jumps on mobile.
 
 **Files** — `app/components/record/AttachmentManager.vue`, `app/components/record/AttachmentPreviewSheet.vue`, `app/components/record/Form.vue`.
 
-- [ ] S7.1 Animate the entrance and collapse of file rows when the displayed attachment list changes. Keep filenames, counts and neighboring controls aligned.
-- [ ] S7.2 Use the button ring for pending uploads and removals. Keep one indicator per operation.
-- [ ] S7.3 Reserve space for images and PDFs. Fade from a placeholder to the preview when ready. Keep sheet controls visible and style existing error messages consistently.
+- [x] S7.1 Animate the entrance and collapse of file rows when the displayed attachment list changes. Keep filenames, counts and neighboring controls aligned.
+- [x] S7.2 Use the button ring for pending uploads and removals. Keep one indicator per operation.
+- [x] S7.3 Reserve space for images and PDFs. Fade from a placeholder to the preview when ready. Keep sheet controls visible and style existing error messages consistently.
 - [ ] S7.4 **Verify** — Preview short and long filenames, pending actions, row changes and slow images or PDFs. Check that the sheet stays stable and controls remain reachable.
 
 `pnpm test:e2e tests/e2e/entry.spec.ts tests/e2e/ledger.spec.ts`
@@ -336,9 +383,9 @@ Keep file actions steady as rows and previews appear.
 
 **Files** — `app/pages/declaration-assistant.vue:80–113,223–278,402–489`, `app/components/DeclarationHero.vue`, `app/components/DeclarationEntryValues.vue`.
 
-- [ ] S8.1 Keep the hero stable, advance the step indicator and checkmarks, and give each section a short entrance.
-- [ ] S8.2 Move focus to the new heading and bring it into view on forward and backward navigation. Pair verification blocks with a status message, use the button ring during submission and draw the success check only after confirmation.
-- [ ] S8.3 Transition existing discrepancy warnings and locked step indicators in place. Keep totals and instructions legible throughout the change.
+- [x] S8.1 Keep the hero stable, advance the step indicator and checkmarks, and give each section a short entrance.
+- [x] S8.2 Move focus to the new heading and bring it into view on forward and backward navigation. Pair verification blocks with a status message, use the button ring during submission and draw the success check only after confirmation.
+- [x] S8.3 Transition existing discrepancy warnings and locked step indicators in place. Keep totals and instructions legible throughout the change.
 - [ ] S8.4 **Verify** — Preview forward, back, retry and completion with a long record list. Check that the new heading stays visible, the hero stays still and reduced motion is immediate.
 
 `pnpm test:e2e tests/e2e/declaration-assistant.spec.ts`
@@ -363,9 +410,9 @@ Keep the next instructions visible after long verification lists.
 
 **Files** — `app/components/FilingCalendar.vue:11`, `app/pages/declarations.vue:42–49`, `app/components/ledger/Table.vue`, `app/components/ledger/CardList.vue`, `app/pages/clients/index.vue`, `app/pages/invoices/index.vue`, `app/components/invoice/Editor.vue:360–405`, `app/pages/settings.vue`.
 
-- [ ] S9.1 Keep history visible during calendar refreshes. Update filtered and paginated lists as a group without staggering rows.
-- [ ] S9.2 Reveal added rows, highlight edits and status changes, and collapse removed rows after confirmation in tables and cards. Keep the numbers within each row static.
-- [ ] S9.3 Animate invoice line insertion and removal. Keep the active field and row focus outline visible as surrounding rows move.
+- [x] S9.1 Keep history visible during calendar refreshes. Update filtered and paginated lists as a group without staggering rows.
+- [x] S9.2 Reveal added rows, highlight edits and status changes, and collapse removed rows after confirmation in tables and cards. Keep the numbers within each row static.
+- [x] S9.3 Animate invoice line insertion and removal. Keep the active field and row focus outline visible as surrounding rows move.
 - [ ] S9.4 **Verify** — Confirm that calendar refreshes keep history in place, an edit leaves neighboring rows stable, and removing the final row reveals the appropriate empty state. Test both table and card layouts with a page of 50 records. Coordinate with stage 1.
 
 `pnpm test:e2e tests/e2e/ledger.spec.ts tests/e2e/clients.spec.ts tests/e2e/invoices.spec.ts tests/e2e/shell.spec.ts tests/e2e/settings.spec.ts`
@@ -388,11 +435,11 @@ Preserve context when lists refresh or individual rows change.
 
 **Files** — `app/assets/css/controls.css:170–272`, `app/pages/ledger.vue:119–132`, `app/components/record/ViewDialog.vue`, `app/components/record/CreateDialog.vue`, `app/components/AppBottomNav.vue`, `tests/e2e/design-system.spec.ts:77–101`.
 
-- [ ] S10.1 Refine standalone modal entrance and dismissal using separate easing, distance, scale and opacity for each direction. Start with the current 300 ms entrance and 180 ms exit. Coordinate backdrop dimming and blur with the panel, and let a quick dismissal reverse smoothly.
-- [ ] S10.2 Keep outgoing content populated through dismissal and stabilize panels as validation messages appear. Use one alert loop in destructive confirmation dialogs and keep menu and table actions static.
-- [ ] S10.3 Return focus from nested attachment previews. Preserve the edge direction of More and Preview.
-- [ ] S10.4 Coordinate View → Edit and View → Delete under one continuous backdrop. Keep a single panel responsible for focus and interaction.
-- [ ] S10.5 Tune the shared Reka slot styles through the design system. Apply the same opening and closing behavior to records, clients, bank accounts, invoice confirmations and settings. Preview side drawers and bottom sheets separately.
+- [x] S10.1 Refine standalone modal entrance and dismissal using separate easing, distance, scale and opacity for each direction. Start with the current 300 ms entrance and 180 ms exit. Coordinate backdrop dimming and blur with the panel, and let a quick dismissal reverse smoothly.
+- [x] S10.2 Keep outgoing content populated through dismissal and stabilize panels as validation messages appear. Use one alert loop in destructive confirmation dialogs and keep menu and table actions static.
+- [x] S10.3 Return focus from nested attachment previews. Preserve the edge direction of More and Preview.
+- [x] S10.4 Coordinate View → Edit and View → Delete under one continuous backdrop. Keep a single panel responsible for focus and interaction.
+- [x] S10.5 Tune the shared Reka slot styles through the design system. Apply the same opening and closing behavior to records, clients, bank accounts, invoice confirmations and settings. Preview side drawers and bottom sheets separately.
 - [ ] S10.6 **Verify** — Compare the gallery and app on open, Escape, backdrop click, Cancel, save and rapid reopen. Check for abrupt disappearance, empty exit frames, double dimming, lost focus, phone keyboard interference and movement under reduced motion.
 
 `pnpm test:e2e tests/e2e/design-system.spec.ts tests/e2e/ledger.spec.ts tests/e2e/shell.spec.ts`
@@ -415,10 +462,10 @@ Refine opening and dismissal while keeping one backdrop and focus owner.
 
 **Files** — `app/assets/css/main.css`, `app/assets/css/controls.css`, `app/components/design-system/Controls.vue`, `app/components/design-system/Tools.vue`, `app/components/ledger/MonthFilter.vue`, `app/components/DataPagination.vue`, `app/components/ledger/Table.vue`, `app/components/DatePicker.vue`, `app/components/FilingCalendar.vue`.
 
-- [ ] S10A.1 Start with the actual Ledger year and month selectors in the gallery. Animate the popup outline from the trigger bounds to the positioned surface, including corner radius and opacity. Reverse on dismissal. Keep text and icons at their natural proportions.
-- [ ] S10A.2 Synchronize the trigger highlight, chevron rotation, selected value and checkmark. Preserve the selected option during exit and keep the triggering control stable.
-- [ ] S10A.3 Use the resolved placement for menus opening above, below or beside the trigger. Cover item-aligned selects, row actions, nested submenus, page-size controls and calendar popovers. Keep positioning, scrolling and keyboard navigation under Reka's control.
-- [ ] S10A.4 Expose independent open and close timings in the gallery. Apply the shared styles through public slots and states across the app. Use a short anchored fade when the trigger disappears or geometry is unavailable, and immediate state changes for reduced motion.
+- [x] S10A.1 Start with the actual Ledger year and month selectors in the gallery. Animate the popup outline from the trigger bounds to the positioned surface, including corner radius and opacity. Reverse on dismissal. Keep text and icons at their natural proportions.
+- [x] S10A.2 Synchronize the trigger highlight, chevron rotation, selected value and checkmark. Preserve the selected option during exit and keep the triggering control stable.
+- [x] S10A.3 Use the resolved placement for menus opening above, below or beside the trigger. Cover item-aligned selects, row actions, nested submenus, page-size controls and calendar popovers. Keep positioning, scrolling and keyboard navigation under Reka's control.
+- [x] S10A.4 Expose independent open and close timings in the gallery. Apply the shared styles through public slots and states across the app. Use a short anchored fade when the trigger disappears or geometry is unavailable, and immediate state changes for reduced motion.
 - [ ] S10A.5 **Verify** — Compare the gallery with Ledger, Clients, Invoices and Settings. Check mouse, touch, arrow keys, Enter, Escape, outside click, rapid reopen, long lists and viewport edges. Confirm no clipped text, jumping anchors, lost focus or delay in applying the selection.
 
 `pnpm test:e2e tests/e2e/design-system.spec.ts tests/e2e/ledger.spec.ts tests/e2e/clients.spec.ts tests/e2e/invoices.spec.ts tests/e2e/settings.spec.ts`
@@ -441,9 +488,11 @@ Keep selection and dismissal consistent across menus and popovers.
 
 **Files** — `app/pages/settings.vue:137–145,272–275`, `app/components/invoice/Editor.vue:222–250`, `app/components/AppearanceToggle.vue`, `app/components/AppBottomNav.vue`, `app/assets/css/workspace.css:116–167,497–531`, `app/assets/css/controls.css:273–285`.
 
-- [ ] S11.1 Use the appearance selector as a reference for tab and segmented-control indicators, including analytics.
-- [ ] S11.2 Fade Settings panels and narrow invoice Form/Preview views without losing draft state.
-- [ ] S11.3 Add mobile dock press and selection feedback, maintain keyboard focus, and reflect calendar state through its chevron and refresh cue.
+- [x] S11.1 Use the appearance selector as a reference for tab and segmented-control indicators, including analytics.
+- [x] S11.2 Fade Settings panels and narrow invoice Form/Preview views without losing draft state.
+- [x] S11.3 Add mobile dock press and selection feedback, maintain keyboard focus, and reflect calendar state through its chevron and refresh cue.
+- [x] S11.3a Draw only the newly selected theme icon once in the initiating Appearance toggle. Use `line-md:computer` for System, `line-md:sunny` for Light and `line-md:moon-simple` for Dark. Adjust the common timing scale with **Theme icon drawing** in Timings.
+- [ ] S11.3b **Verify after review** — In [Switches and toggles](http://localhost:3000/design-system#s-switches), switch themes quickly, reselect the active option and try keyboard selection. Check that the sidebar mirrors the selection without replaying the drawing. Check the collapsed sidebar, mobile More drawer, initial load and reduced motion.
 - [ ] S11.4 **Verify** — Confirm that switching tabs never loses draft input, the active destination remains clear through More, and rapid tab changes do not leave stacked panels or stale selections.
 
 `pnpm test:e2e tests/e2e/settings.spec.ts tests/e2e/invoices.spec.ts tests/e2e/shell.spec.ts tests/e2e/analytics.spec.ts`
@@ -464,11 +513,11 @@ Make selection changes clear while preserving draft input.
 
 **Code finding** [inferred] Several copy controls switch directly from a copy icon to a checkmark. The declaration entry fields also show failure feedback.
 
-**Files** — `app/components/StatusIcon.vue`, `app/lib/statusToast.ts`, `app/pages/declaration-assistant.vue`, `app/components/DeclarationEntryValues.vue:114–132`, `app/components/StatCard.vue`, `app/components/analytics/TaxReserveCard.vue`, `app/app.vue`.
+**Files** — `app/components/StatusIcon.vue`, `app/lib/statusToast.ts`, `app/pages/declaration-assistant.vue`, `app/components/DeclarationEntryValues.vue`, `app/components/CopyButton.vue`, `app/composables/useCopy.ts`, `app/components/StatCard.vue`, `app/components/analytics/TaxReserveCard.vue`, `app/app.vue`.
 
-- [ ] S12.1 Crossfade the copy icon to the one-shot success check where a confirmed copy state already exists. Keep the hit area and text alignment fixed.
-- [ ] S12.2 Replay the check on a new confirmed success. Fade back to the idle icon when existing feedback ends. Give existing failure messages a short entrance.
-- [ ] S12.3 Transition inline alerts near their controls. Use `showSuccessToast` for existing success notifications. Preserve Sonner motion and avoid duplicating a control’s confirmation.
+- [x] S12.1 Use the shared Copy button to show an immediate check after the clipboard accepts the value. Skip the loader. Keep the hit area and text alignment fixed.
+- [x] S12.2 Restore the idle icon after 800 ms. Restart that interval on repeated success, including in the detached declaration window. Give existing failure messages a short entrance.
+- [x] S12.3 Transition inline alerts near their controls. Use `showSuccessToast` for generic success notifications. Preserve Sonner motion and avoid duplicating a control’s confirmation.
 - [ ] S12.4 **Verify** — Preview repeated confirmations, error messages and stacked notifications. Check icon alignment, readable timing and unobstructed actions on the page and in the detached view.
 
 `pnpm test:e2e tests/e2e/declaration-assistant.spec.ts tests/e2e/shell.spec.ts tests/e2e/analytics.spec.ts`
@@ -491,9 +540,9 @@ Keep inline confirmations and toasts clear and consistent.
 
 **Files** — `app/components/analytics/MonthlyTurnoverChart.vue:93–120,221–227`, `app/components/analytics/FxRateTrendCard.vue:244–390`, `app/components/analytics/ThresholdProgressCard.vue`, `app/components/FinancialHero.vue`, `app/components/OverviewMesh.vue`.
 
-- [ ] S13.1 Crossfade chart series and labels together during FX currency and range changes. Keep tooltip tracking immediate.
-- [ ] S13.2 Coordinate hover, focus and selected highlights with the existing monthly detail panel. Keep tooltip text sharp and stationary.
-- [ ] S13.3 Coordinate the threshold progress and total highlight with the shared NumberFlow updates. Keep the hero mounted.
+- [x] S13.1 Crossfade chart series and labels together during FX currency and range changes. Keep tooltip tracking immediate.
+- [x] S13.2 Coordinate hover, focus and selected highlights with the existing monthly detail panel. Keep tooltip text sharp and stationary.
+- [x] S13.3 Coordinate the threshold progress and total highlight with the shared NumberFlow updates. Keep the hero mounted.
 - [ ] S13.4 **Verify** — Review rapid series changes for overlapping labels, delayed tooltips or a replaying hero. Keep the final figure readable immediately.
 
 `pnpm test:e2e tests/e2e/analytics.spec.ts tests/e2e/shell.spec.ts`
