@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatCalendarDate, formatPeriod } from '#shared/utils/dates'
 
 const { today, month, active, upcoming, filings } = useFilingCalendar()
-const { error, refresh } = filings
+const { error, refresh, status } = filings
 </script>
 
 <template>
@@ -58,9 +58,9 @@ const { error, refresh } = filings
         {{ formatPeriod(active.period) }} is overdue. It was due
         {{ formatCalendarDate(active.deadline) }}.
       </p>
-      <p v-if="error" role="status" class="text-body-sm text-muted-foreground">
-        Filing status unavailable.
-        <button type="button" class="underline underline-offset-4" @click="refresh()">Retry</button>
+      <p v-if="error" class="flex flex-wrap items-center gap-sm text-body-sm text-muted-foreground motion-safe:motion-enter">
+        <span role="alert">Filing status unavailable.</span>
+        <RetryButton inline :pending="status === 'pending'" @retry="refresh()" />
       </p>
     </PopoverContent>
   </Popover>

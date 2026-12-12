@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const SECTIONS = [
   'Animated numbers',
+  'Empty states and retries',
   'Dropdowns and menus',
   'Switches and toggles',
   'Sheets and file previews',

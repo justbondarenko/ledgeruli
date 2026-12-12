@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Bell, ChevronDown, CircleAlert, CircleHelp, Info, Star } from '@lucide/vue'
+import { useTimeoutFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { showSuccessToast } from '@/lib/statusToast'
 import { Button } from '@/components/ui/button'
@@ -34,7 +35,7 @@ import {
   SheetTrigger,
   SheetFooter,
 } from '@/components/ui/sheet'
-import { Alert, AlertTitle, AlertDescription, AlertAction } from '@/components/ui/alert'
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 
@@ -44,6 +45,13 @@ const currency = ref('USD')
 const ledgerPeriod = ref('')
 const filter = ref('All')
 const warning = ref(true)
+const { start: retryRate, isPending: retryingRate } = useTimeoutFn(
+  () => {
+    warning.value = false
+  },
+  1200,
+  { immediate: false },
+)
 const preview = ref(false)
 const attachment = {
   id: 'sample',
@@ -206,20 +214,20 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
       <Badge variant="outline">Filed</Badge>
     </div>
     <Separator />
-    <Alert v-if="warning" variant="warning" class="motion-enter">
+    <Alert v-if="warning" variant="warning" class="motion-safe:motion-enter">
       <CircleAlert />
       <AlertTitle>Rate unavailable</AlertTitle>
-      <AlertDescription>Retry to load a sample rate.</AlertDescription>
-      <AlertAction
-        ><Button variant="outline" size="sm" @click="warning = false">Retry</Button></AlertAction
-      >
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-sm">
+        <span>Retry to load a sample rate.</span>
+        <RetryButton :pending="retryingRate" @retry="retryRate()" />
+      </AlertDescription>
     </Alert>
-    <Alert v-else class="motion-enter">
+    <Alert v-else class="motion-safe:motion-enter">
       <Info /><AlertTitle>Rate updated</AlertTitle>
-      <AlertDescription>1 USD = 2.704 GEL</AlertDescription>
-      <AlertAction
-        ><Button variant="outline" size="sm" @click="warning = true">Reset</Button></AlertAction
-      >
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-sm">
+        <span>1 USD = 2.704 GEL</span>
+        <Button variant="outline" @click="warning = true">Reset</Button>
+      </AlertDescription>
     </Alert>
     <ButtonGroup aria-label="Sample notifications">
       <Button variant="outline" @click="showSuccessToast('Sample saved')">Success</Button>

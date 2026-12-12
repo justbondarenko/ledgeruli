@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Coins, DollarSign, Euro, Landmark, Receipt } from '@lucide/vue'
+import { Coins, DollarSign, Euro, Landmark, Receipt } from '@lucide/vue'
 import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -7,8 +7,6 @@ import FxRateTrendCard from '@/components/analytics/FxRateTrendCard.vue'
 import MonthlyTurnoverChart from '@/components/analytics/MonthlyTurnoverChart.vue'
 import TaxReserveCard from '@/components/analytics/TaxReserveCard.vue'
 import ThresholdProgressCard from '@/components/analytics/ThresholdProgressCard.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -75,8 +73,17 @@ function onYearSelect(value: unknown) {
       </template>
     </PageHeader>
 
+    <RetryPanel
+      v-if="error"
+      title="Could not load analytics"
+      description="Try loading your threshold and turnover metrics again."
+      :pending="status === 'pending'"
+      data-testid="analytics-error"
+      @retry="refresh()"
+    />
+
     <div
-      v-if="status === 'pending' && !data"
+      v-else-if="status === 'pending' && !data"
       class="grid gap-4 md:grid-cols-2"
       data-testid="analytics-loading"
     >
@@ -85,16 +92,7 @@ function onYearSelect(value: unknown) {
       <Skeleton class="h-64 w-full rounded-[20px] md:col-span-2" />
     </div>
 
-    <Alert v-else-if="error" variant="destructive" data-testid="analytics-error">
-      <CircleAlert />
-      <AlertTitle>Could not load analytics</AlertTitle>
-      <AlertDescription class="flex flex-col gap-sm">
-        <span>Try loading your threshold and turnover metrics again.</span>
-        <Button variant="outline" class="w-fit" @click="refresh()">Try again</Button>
-      </AlertDescription>
-    </Alert>
-
-    <template v-else-if="data">
+    <div v-else-if="data" class="flex min-w-0 flex-col gap-lg motion-safe:motion-enter">
       <div class="analytics-bento-row">
         <ThresholdProgressCard
           :title="`${data.selectedYear} 1% tax limit`"
@@ -169,7 +167,7 @@ function onYearSelect(value: unknown) {
       />
 
       <FxRateTrendCard :months="data.rolling12m.months" :fx="data.rolling12m.fx" />
-    </template>
+    </div>
   </div>
 </template>
 

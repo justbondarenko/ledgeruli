@@ -64,8 +64,12 @@ async function onRecordSaved(record: LedgerRecord) {
           <CalendarDays :size="16" aria-hidden="true" />
           <time :datetime="month">{{ monthLabel }}</time>
         </div>
+        <div v-if="error" class="snapshot-error motion-safe:motion-enter">
+          <span role="alert">Could not load this month’s totals.</span>
+          <RetryButton inline label="Try again" :pending="status === 'pending'" @retry="refresh()" />
+        </div>
         <div
-          v-if="status === 'pending'"
+          v-else-if="status === 'pending'"
           class="snapshot-grid"
           role="status"
           aria-label="Loading monthly totals"
@@ -78,11 +82,7 @@ async function onRecordSaved(record: LedgerRecord) {
             :class="{ 'snapshot-currency': i === 1 }"
           />
         </div>
-        <div v-else-if="error" role="alert" class="snapshot-error">
-          Could not load this month’s totals.
-          <Button variant="link" @click="refresh()">Try again</Button>
-        </div>
-        <dl v-else-if="data" class="snapshot-grid" data-testid="overview-grid">
+        <dl v-else-if="data" class="snapshot-grid motion-safe:motion-enter" data-testid="overview-grid">
           <div
             v-for="metric in metrics"
             :key="metric.key"
@@ -138,7 +138,7 @@ async function onRecordSaved(record: LedgerRecord) {
         </ol>
         <p
           v-else-if="status === 'success'"
-          class="mt-sm text-body-sm text-muted-foreground"
+          class="mt-sm text-body-sm text-muted-foreground motion-safe:motion-enter"
           data-testid="overview-empty-state"
         >
           No income recorded for {{ monthLabel }} yet.
@@ -233,14 +233,10 @@ dl.snapshot-grid > :not(.snapshot-currency)::before {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
   min-height: 50px;
   margin-top: 15px;
   font-size: 14px;
-}
-.snapshot-error button {
-  color: white;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .overview-lower {
   display: grid;

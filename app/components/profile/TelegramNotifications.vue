@@ -29,6 +29,7 @@ const reminderLabels = {
 
 const {
   data: connection,
+  error,
   status,
   refresh,
 } = useLazyFetch<TelegramConnectionStatus>('/api/notifications/telegram')
@@ -163,9 +164,9 @@ async function sendTest(day: ReminderDay) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div v-if="status === 'error'" class="flex flex-col items-start gap-sm">
+        <div v-if="error" class="flex flex-wrap items-center gap-md motion-safe:motion-enter">
           <p role="alert" class="text-destructive">The Telegram connection could not be loaded.</p>
-          <Button type="button" variant="outline" @click="refresh()">Retry</Button>
+          <RetryButton :pending="status === 'pending'" @retry="refresh()" />
         </div>
         <p v-else-if="!connection" role="status" class="text-muted-foreground">
           Loading Telegram settings…

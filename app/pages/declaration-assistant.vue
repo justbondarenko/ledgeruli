@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
-  CircleAlert,
   Copy,
   ExternalLink,
   FileCheck2,
@@ -44,6 +43,10 @@ const selectedMonth = ref('')
 const result = ref<DeclarationAssistantResult | null>(null)
 const loading = ref(false)
 const fetchError = ref('')
+// The request clears its error immediately. Retain the visible panel during a retry.
+const reviewError = computed<string>((previous) =>
+  loading.value ? (previous ?? '') : fetchError.value,
+)
 const stage = ref<1 | 2 | 3 | 4>(1)
 const copiedKey = ref('')
 const submitting = ref(false)
@@ -191,7 +194,7 @@ onMounted(async () => {
       context="Declaration Assistant"
       :period="selectedMonth || returnToFile.period"
       :review="result"
-      :review-failed="Boolean(fetchError)"
+      :review-failed="Boolean(reviewError)"
       :marked-filed="stage === 4"
     >
       <Button
@@ -260,22 +263,19 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div v-if="loading" class="grid gap-md" data-testid="assistant-loading">
+      <RetryPanel
+        v-if="reviewError"
+        title="Could not verify this month"
+        :description="reviewError"
+        :pending="loading"
+        data-testid="assistant-fetch-error"
+        @retry="reviewMonth"
+      />
+
+      <div v-else-if="loading" class="grid gap-md" data-testid="assistant-loading">
         <Skeleton class="h-24 w-full rounded-xl" />
         <Skeleton class="h-40 w-full rounded-xl" />
       </div>
-
-      <Alert v-else-if="fetchError" variant="destructive" data-testid="assistant-fetch-error">
-        <CircleAlert class="size-4" />
-        <AlertTitle>Could not verify this month</AlertTitle>
-        <AlertDescription class="flex flex-col gap-sm">
-          <span>{{ fetchError }}</span>
-          <Button variant="outline" class="w-fit" @click="reviewMonth">
-            <RefreshCw class="size-4" />
-            Try again
-          </Button>
-        </AlertDescription>
-      </Alert>
 
       <template v-else-if="result">
         <Alert

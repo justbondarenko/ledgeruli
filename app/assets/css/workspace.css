@@ -361,35 +361,51 @@
   align-items: center;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   justify-content: center;
-  padding: clamp(32px, 5vw, 72px) 18px;
+  padding: clamp(28px, 4vw, 56px) 20px;
+  min-width: 0;
   text-align: center;
 }
 .empty-icon {
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--muted);
-  color: var(--ink);
-}
-.empty-icon {
-  width: 60px;
-  height: 60px;
+  width: 52px;
+  height: 52px;
   background: var(--accent);
   color: var(--accent-foreground);
 }
+.empty-state[data-error='true'] .empty-icon {
+  color: var(--destructive);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.empty-copy {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  gap: 8px;
+  margin-top: 4px;
+}
 .empty-state h2 {
-  font-size: clamp(21px, 2vw, 28px);
+  font-size: clamp(20px, 2vw, 24px);
+  line-height: 1.2;
   font-weight: 510;
   letter-spacing: -0.035em;
 }
 .empty-state p {
   margin: 6px auto 0;
   max-width: 42ch;
+  line-height: 1.5;
   color: var(--muted-foreground);
   font-size: 14px;
 }

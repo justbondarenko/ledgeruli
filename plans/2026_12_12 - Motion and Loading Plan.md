@@ -2,7 +2,7 @@
 
 # Ledgeruli motion and loading plan
 
-**S0 baseline complete · Icons, S1 and S2 implemented with verification pending · S3 pending**
+**S0 baseline complete · Icons, S1 and S2 committed in `9f71aad` with verification pending · S3 ready for manual review · S4 pending**
 
 This is the UI polish checklist for the 12 December 2026 audit of `ui-polish` at `a0fa8c4`. The local design reference is `docs/DESIGN.md`.
 
@@ -21,7 +21,7 @@ Update this table and the numbered checkboxes together. An unchecked item starts
 | [S0](#s0) | Shared motion and loading patterns | Foundation | Medium | in_progress | Baseline completed at 077ee01 on 12 December 2026. Animated icon verification pending. |
 | [S1](#s1) | Filter, search and pagination feedback | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
 | [S2](#s2) | Form loaders, validation and [animated numbers](#animated-numbers) | High | Medium | in_progress | Forms and app-wide NumberFlow integration implemented 12 December 2026. Manual review and verification pending. |
-| [S3](#s3) | Empty, error and retry panel transitions | High | Medium | pending | — |
+| [S3](#s3) | Empty, error and retry panel transitions | High | Medium | in_progress | Implemented 12 December 2026. Manual review and verification pending. |
 | [S4](#s4) | Buttons, loaders and action feedback | High | Medium | pending | — |
 | [S5](#s5) | Page transitions and navigation progress | High | Medium–large | pending | — |
 | [S6](#s6) | Skeletons and first-load layout | High | Large | pending | — |
@@ -200,14 +200,16 @@ keep table rows static so long lists remain easy to scan.
 
 **Goal** — Make the transition between existing placeholders, empty panels, alerts and content feel consistent.
 
-**Code finding** [inferred] Analytics and Filed declarations already have retry panels to use as visual references.
+**Scope** — Analytics, Filed declarations and Declaration Assistant share a retry panel. Home, return totals, the filing calendar, Telegram settings and the record form keep warnings beside the affected content. Ledger, Clients and Invoices inherit the shared empty and no-match layouts. Request handling and error classification stay unchanged.
 
-**Files** — `app/components/EmptyState.vue`, `app/pages/ledger.vue`, `app/pages/clients/index.vue`, `app/pages/invoices/index.vue`, `app/pages/analytics.vue`, `app/pages/declarations.vue`.
+**Shared components** — `app/components/EmptyState.vue`, `RetryPanel.vue`, `RetryButton.vue`, `app/assets/css/workspace.css` and the gallery examples in `app/components/design-system/States.vue` and `Controls.vue`.
 
-- [ ] S3.1 Align the icon, heading, message and action in existing empty and no-match panels. Fade the panel in as one unit.
-- [ ] S3.2 Use the same spacing and entrance timing for existing error panels. Keep inline warnings close to the affected region.
-- [ ] S3.3 Give existing retry buttons the S4 pending treatment. Use blocks only when a blank waiting area has no other progress cue.
+- [x] S3.1 Align the icon, heading, message and action in existing empty and no-match panels. Fade the panel in as one unit.
+- [x] S3.2 Use the same spacing and entrance timing for existing error panels. Keep inline warnings close to the affected region.
+- [x] S3.3 Keep the error visible during retries. Reserve space for both button labels and show a ring after 150 ms on the initiating button. Use blocks only when a blank waiting area has no other progress cue.
 - [ ] S3.4 **Verify** — Replay loading → empty, error → retry and retry → content in the gallery. Check panel height, focus visibility and duplicate indicators.
+
+**Manual review** — In [Empty states and retries](http://localhost:3000/design-system#s-states), select Empty and Replay loading. Try No matches and Clear filters. Select Error, enable Fail retry and choose Try again. Turn Fail retry off and retry to see the content appear. The gallery simulates a 1.2-second response locally.
 
 `pnpm test:e2e tests/e2e/ledger.spec.ts tests/e2e/invoices.spec.ts tests/e2e/clients.spec.ts tests/e2e/client-detail.spec.ts`
 

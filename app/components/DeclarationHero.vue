@@ -28,6 +28,7 @@ const filingStatus = computed(() => {
 const {
   data: report,
   error,
+  status,
   refresh,
 } = useFetch<MonthlyReport>(() => `/api/reports/${props.period}`, { lazy: true })
 const review = computed(() => (props.review?.month === props.period ? props.review : null))
@@ -104,9 +105,12 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
     <p v-if="needsVerification" class="mt-sm text-body-sm" role="status">
       Verify the records to see the filing amounts.
     </p>
-    <p v-else-if="error && !totals" class="mt-sm text-body-sm" role="status">
-      Could not load this return’s totals.
-      <button type="button" class="underline underline-offset-4" @click="refresh()">Retry</button>
+    <p
+      v-else-if="error && !totals"
+      class="mt-sm flex flex-wrap items-center gap-sm text-body-sm motion-safe:motion-enter"
+    >
+      <span role="alert">Could not load this return’s totals.</span>
+      <RetryButton inline :pending="status === 'pending'" @retry="refresh()" />
     </p>
   </FinancialHero>
 </template>

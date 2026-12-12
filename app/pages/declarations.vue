@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { CircleAlert, ClipboardCheck, FileCheck2 } from '@lucide/vue'
+import { ClipboardCheck, FileCheck2 } from '@lucide/vue'
 import { computed } from 'vue'
 import { formatDate, formatPeriod } from '#shared/utils/dates'
 import EmptyState from '@/components/EmptyState.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -39,23 +38,23 @@ const filingContext = computed(() => {
     </DeclarationHero>
 
     <h2 class="text-heading-md">Filed declarations</h2>
+    <RetryPanel
+      v-if="error"
+      title="Could not load declarations"
+      description="Try loading the submission history again."
+      :pending="status === 'pending'"
+      data-testid="declarations-error"
+      @retry="refresh()"
+    />
+
     <div
-      v-if="status === 'pending'"
+      v-else-if="status === 'pending'"
       class="flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4"
       data-testid="declarations-loading"
     >
       <Skeleton class="h-10 w-full rounded-md" />
       <Skeleton v-for="row in 3" :key="row" class="h-12 w-full rounded-md" />
     </div>
-
-    <Alert v-else-if="error" variant="destructive" data-testid="declarations-error">
-      <CircleAlert />
-      <AlertTitle>Could not load declarations</AlertTitle>
-      <AlertDescription class="flex flex-col gap-sm">
-        <span>Try loading the submission history again.</span>
-        <Button variant="outline" class="w-fit" @click="refresh()">Try again</Button>
-      </AlertDescription>
-    </Alert>
 
     <EmptyState
       v-else-if="filings.length === 0"
@@ -67,7 +66,7 @@ const filingContext = computed(() => {
 
     <div
       v-else
-      class="overflow-hidden rounded-xl border border-border bg-card"
+      class="overflow-hidden rounded-xl border border-border bg-card motion-safe:motion-enter"
       data-testid="declarations-table"
     >
       <Table class="responsive-table">

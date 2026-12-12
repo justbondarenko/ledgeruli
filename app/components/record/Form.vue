@@ -16,7 +16,7 @@ import { recordInputSchema, recordUpdateSchema } from '#shared/schemas/record'
 import { multiplyDecimals } from '#shared/utils/decimal'
 import DatePicker from '@/components/DatePicker.vue'
 import AttachmentManager from '@/components/record/AttachmentManager.vue'
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -61,6 +61,9 @@ const saving = ref(false)
 const hydrated = ref(false)
 const savedRecord = ref<LedgerRecord | null>(null)
 const submitError = ref('')
+const saveMessage = computed<string>((previous) =>
+  saving.value ? (previous ?? '') : submitError.value,
+)
 const errors = reactive<Record<string, string>>({})
 const currentRate = ref<string | null>(null)
 const rateLoading = ref(false)
@@ -291,13 +294,13 @@ async function save() {
 
 <template>
   <div class="flex flex-col gap-lg">
-    <Alert v-if="submitError" variant="destructive" data-testid="save-error" class="motion-enter">
+    <Alert v-if="saveMessage" variant="destructive" data-testid="save-error" class="motion-safe:motion-enter">
       <TriangleAlert />
       <AlertTitle>Could not save the record</AlertTitle>
-      <AlertDescription>{{ submitError }}</AlertDescription>
-      <AlertAction>
-        <Button type="button" variant="outline" :disabled="saving" @click="save"> Retry </Button>
-      </AlertAction>
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-sm">
+        <span>{{ saveMessage }}</span>
+        <RetryButton :pending="saving" @retry="save" />
+      </AlertDescription>
     </Alert>
 
     <form class="grid gap-5" :data-hydrated="hydrated ? 'true' : undefined" novalidate @submit.prevent="save">
