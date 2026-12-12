@@ -83,6 +83,13 @@
   --motion-mesh-duration: 12000ms;
   --motion-mesh: var(--motion-mesh-duration) linear infinite alternate;
   --motion-spinner-duration: 1000ms;
+  --motion-ring-duration: 1500ms;
+  --motion-dots-duration: 1050ms;
+  --motion-blocks-duration: 2400ms;
+  --motion-alert-duration: 3000ms;
+  --motion-confirm-duration: 800ms;
+  --motion-number-enter-duration: 640ms;
+  --motion-number-update-duration: 260ms;
   --default-transition-duration: var(--motion-control-duration);
   --animate-spin: spin var(--motion-spinner-duration) linear infinite;
 }

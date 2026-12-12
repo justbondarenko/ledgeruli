@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 const SECTIONS = [
+  'Animated numbers',
   'Dropdowns and menus',
   'Switches and toggles',
   'Sheets and file previews',
@@ -18,6 +19,7 @@ const SECTIONS = [
   'Cards',
   'Table',
   'Skeleton',
+  'Animated icons',
   'Loading states',
   'Motion',
 ]
@@ -79,6 +81,28 @@ test('toast feedback stays in view while the gallery is scrolled', async ({ page
   await page.goto('/design-system')
   await page.getByTestId('toast-trigger').click()
   await expect(page.locator('[data-sonner-toast]')).toBeInViewport()
+  await expect(page.locator('[data-sonner-toast] [data-status-icon="success"]')).toBeVisible()
+})
+
+test('previews all five status icons and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/design-system')
+  const gallery = page.getByRole('region', { name: 'Animated icons' })
+  await gallery.scrollIntoViewIfNeeded()
+  await expect(gallery.locator('[data-status-icon][aria-hidden="true"]')).toHaveCount(5)
+  const ring = gallery.locator('[data-status-icon="button"] circle')
+  await expect(ring).not.toHaveCSS('animation-name', 'none')
+  await gallery.getByRole('switch').click()
+  await expect(ring).toHaveCSS('animation-name', 'none')
+  await gallery.getByRole('switch').click()
+  await gallery.getByRole('button', { name: 'Replay icons' }).click()
+  const check = gallery.locator('[data-status-icon="success"] path').last()
+  await expect(check).toHaveCSS('animation-iteration-count', '1')
+  await expect(check).not.toHaveCSS('animation-name', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(gallery.getByText('Reduced motion is on')).toBeVisible()
+  await expect.poll(() => gallery.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect(check).toHaveCSS('stroke-dashoffset', '0px')
 })
 
 test.describe('loading states', () => {
@@ -91,7 +115,7 @@ test.describe('loading states', () => {
 
   test('guards immediately and cancels the loader for a fast response', async ({ page }) => {
     const region = page.getByRole('region', { name: 'Loading states' })
-    const controls = region.getByRole('group')
+    const controls = region.getByRole('group', { name: 'Request examples' })
     const status = region.getByRole('status')
     const instant = controls.getByRole('button', { name: 'Instant' })
     await instant.press('Enter')
@@ -109,10 +133,33 @@ test.describe('loading states', () => {
     await expect(status).toBeEmpty()
     await page.clock.runFor(1)
     await expect(status).toHaveText('Loading…')
-    await expect(status.locator('svg')).toHaveCSS('animation-name', 'spin')
+    await expect(status.locator('[data-status-icon="data"] rect').first()).not.toHaveCSS(
+      'animation-name',
+      'none',
+    )
     await page.clock.runFor(1050)
     await expect(status).toHaveText('Request complete.')
+    await expect(status.locator('[data-status-icon="success"]')).toBeVisible()
     await expect(controls).toHaveAttribute('aria-busy', 'false')
+  })
+
+  test('shows one delayed indicator in the selected context', async ({ page }) => {
+    const region = page.getByRole('region', { name: 'Loading states' })
+    const action = region.getByRole('button', { name: 'Delayed' })
+    for (const kind of ['Button', 'Form']) {
+      await region.getByRole('button', { name: kind, exact: true }).click()
+      const width = await action.evaluate((el) => el.offsetWidth)
+      await action.click()
+      await page.clock.runFor(149)
+      await expect(region.locator('[data-status-icon]')).toHaveCount(0)
+      await page.clock.runFor(1)
+      await expect(region.locator('[data-status-icon]')).toHaveCount(1)
+      const target = kind === 'Button' ? action : region.getByRole('status')
+      await expect(target.locator(`[data-status-icon="${kind.toLowerCase()}"]`)).toBeVisible()
+      expect(await action.evaluate((el) => el.offsetWidth)).toBe(width)
+      await page.clock.runFor(1050)
+      await expect(region.locator('[data-status-icon="success"]')).toBeVisible()
+    }
   })
 
   test('keeps failure and retry readable with reduced motion', async ({ page }) => {
@@ -130,7 +177,10 @@ test.describe('loading states', () => {
     await page.clock.runFor(150)
     await expect(status).toHaveText('Retrying…')
     await expect(status).toBeVisible()
-    await expect(status.locator('svg')).toHaveCSS('animation-name', 'none')
+    await expect(status.locator('[data-status-icon="data"] rect').first()).toHaveCSS(
+      'animation-name',
+      'none',
+    )
     await expect(page.locator('[data-slot="skeleton"]').first()).toHaveCSS('animation-name', 'none')
     await page.keyboard.press('Enter')
     await page.clock.runFor(750)
@@ -149,6 +199,7 @@ test('keeps a closing dialog on screen through its exit and respects reduced mot
   const dialog = page.locator('[data-slot="dialog-content"]')
   await trigger.click()
   await expect(dialog).toBeVisible()
+  await expect(dialog.locator('[data-status-icon="danger"]')).toBeVisible()
   await expect(dialog).not.toHaveCSS('animation-name', 'none')
 
   // Hold the exit frame so the check doesn't depend on the speed of the browser.

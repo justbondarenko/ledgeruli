@@ -59,7 +59,7 @@ function openPreview(attachment: Attachment) {
               {{ formatDate(record.date) }}
             </span>
             <div class="text-4xl font-medium tracking-tight tabular-nums">
-              {{ formatCurrency(record.gelAmount, 'GEL') }}
+              <MoneyValue :amount="record.gelAmount" currency="GEL" motion="enter" />
             </div>
           </div>
 

@@ -47,7 +47,7 @@ function copyTotal() {
           <PiggyBank :size="16" />
         </span>
         <div class="reserve-total" data-testid="tax-reserve-total">
-          <MoneyValue :amount="reserve.totalReserveGel" currency="GEL" />
+          <MoneyValue motion="enter" :amount="reserve.totalReserveGel" currency="GEL" />
         </div>
       </div>
 
@@ -55,13 +55,13 @@ function copyTotal() {
         <div>
           <dt>Past unfiled months</dt>
           <dd data-testid="tax-reserve-closed">
-            <MoneyValue :amount="reserve.unfiledClosedGel" currency="GEL" />
+            <MoneyValue motion="enter" :amount="reserve.unfiledClosedGel" currency="GEL" />
           </dd>
         </div>
         <div>
           <dt>This month so far</dt>
           <dd data-testid="tax-reserve-accruing">
-            <MoneyValue :amount="reserve.accruingCurrentMonthGel" currency="GEL" />
+            <MoneyValue motion="enter" :amount="reserve.accruingCurrentMonthGel" currency="GEL" />
           </dd>
         </div>
       </dl>

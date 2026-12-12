@@ -15,12 +15,18 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
+
+function clearSearch(event: MouseEvent) {
+  const button = event.currentTarget as HTMLButtonElement
+  button.closest('[data-slot="input-group"]')?.querySelector('input')?.focus()
+  emit('update:modelValue', '')
+}
 </script>
 
 <template>
-  <InputGroup class="h-9 w-full sm:w-[280px]">
+  <InputGroup class="search-control h-9 w-full sm:w-[280px]">
     <InputGroupAddon>
-      <Search />
+      <Search aria-hidden="true" />
     </InputGroupAddon>
     <!--
       model-value, not :value + @input: the Input primitive binds its own
@@ -35,16 +41,18 @@ const emit = defineEmits<{
       data-testid="search-input"
       @update:model-value="(value: string | number) => emit('update:modelValue', String(value))"
     />
-    <InputGroupAddon v-if="modelValue" align="inline-end">
+    <InputGroupAddon align="inline-end" class="w-8">
       <InputGroupButton
+        v-if="modelValue"
+        class="motion-safe:motion-enter"
         type="button"
         variant="ghost"
         size="icon-xs"
         aria-label="Clear search"
         data-testid="search-clear"
-        @click="emit('update:modelValue', '')"
+        @click="clearSearch"
       >
-        <X />
+        <X aria-hidden="true" />
       </InputGroupButton>
     </InputGroupAddon>
   </InputGroup>

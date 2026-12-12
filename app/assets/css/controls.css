@@ -148,9 +148,72 @@
   min-width: 0;
   gap: 7px;
 }
+/* The reserved feedback line provides most of the spacing between repeated fields. */
+.feedback-fields {
+  row-gap: 4px;
+}
+[data-slot='field']:has(> .field-feedback) {
+  transition: color var(--motion-control);
+}
+[data-slot='field']:has(> .field-feedback)
+  :is([data-slot='input'], [data-slot='input-group'], [data-slot='textarea']) {
+  transition:
+    border-color var(--motion-control),
+    box-shadow var(--motion-control),
+    background-color var(--motion-control);
+}
 [data-slot='select-trigger'][data-size='sm'] {
   min-height: 34px;
   font-size: 13px;
+}
+
+/* Keep filter feedback on the trigger so a portalled menu can position independently. */
+:is(.filter-bar, .data-pagination) :is(.search-control, [data-slot='select-trigger']) {
+  transition:
+    background-color var(--motion-control),
+    color var(--motion-control),
+    border-color var(--motion-control),
+    box-shadow var(--motion-control),
+    opacity var(--motion-control);
+}
+.filter-bar [data-filtered='true'] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  border-color: color-mix(in srgb, var(--ring) 30%, var(--border));
+}
+@media (hover: hover) {
+  :is(.filter-bar, .data-pagination)
+    :is(.search-control, [data-slot='select-trigger']:enabled):hover {
+    border-color: var(--muted-foreground);
+  }
+}
+:is(.filter-bar, .data-pagination)
+  :is(.search-control:focus-within, [data-slot='select-trigger']:is(:focus-visible, [data-state='open'])) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 20%, transparent);
+}
+:is(.filter-bar, .data-pagination) [data-slot='select-trigger']:enabled:active {
+  background-color: var(--accent);
+}
+.search-control input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.search-control [data-align='inline-start'] {
+  transition: color var(--motion-control);
+}
+.search-control:focus-within [data-align='inline-start'] {
+  color: var(--ring);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .data-pagination :is(.page-arrow-back, .page-arrow-next) {
+    transition: translate var(--motion-press);
+  }
+  .data-pagination button:enabled:active .page-arrow-back {
+    translate: -2px 0;
+  }
+  .data-pagination button:enabled:active .page-arrow-next {
+    translate: 2px 0;
+  }
 }
 .date-field {
   justify-content: flex-start;

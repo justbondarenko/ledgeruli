@@ -445,7 +445,7 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.metric-value > span > :first-child {
+.metric-value > span > .currency-symbol {
   font-size: 0.75em;
 }
 .metric.featured {

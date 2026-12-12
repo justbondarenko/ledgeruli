@@ -60,8 +60,8 @@ function copyToClipboard() {
     <div class="metric-reading min-w-0">
       <h3 class="metric-label">{{ label }}</h3>
       <div class="metric-value" data-testid="stat-card-value">
-        <MoneyValue v-if="currency" :amount="value ?? 0" :currency="currency" :compact="compact" />
-        <template v-else>{{ value }}</template>
+        <MoneyValue v-if="currency" motion="enter" :amount="value ?? 0" :currency="currency" :compact="compact" />
+        <AnimatedNumber v-else :value="value ?? ''" />
       </div>
     </div>
     <p v-if="description" class="text-body-sm">{{ description }}</p>

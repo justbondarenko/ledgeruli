@@ -28,12 +28,30 @@ const timings = {
   'enter-up': 'Rise',
   attention: 'Attention',
   skeleton: 'Skeleton cycle',
-  spinner: 'Spinner cycle',
+  spinner: 'Rotating Lucide spinner',
+  ring: 'Button ring',
+  dots: 'Form dots',
+  blocks: 'Data blocks',
+  alert: 'Danger alert',
+  confirm: 'Success check',
+  'number-enter': 'Numbers from zero',
+  'number-update': 'Live number updates',
   art: 'Banner artwork',
   mesh: 'Banner background',
 }
 type Timing = keyof typeof timings
 const selected = ref<Timing>('menu')
+const minDuration = computed(() => {
+  if (selected.value === 'blocks' || selected.value === 'alert') return 600
+  if (['ring', 'dots', 'confirm'].includes(selected.value)) return 300
+  return 10
+})
+const maxDuration = computed(() => {
+  if (selected.value === 'mesh') return 24000
+  return ['skeleton', 'spinner', 'ring', 'dots', 'blocks', 'alert', 'confirm'].includes(selected.value)
+    ? 5000
+    : 1000
+})
 const reduced = usePreferredReducedMotion()
 const { copied, copy } = useCopy()
 const property = (id: string) => `--motion-${id}-duration`
@@ -119,20 +137,14 @@ function reset() {
         </div>
         <div class="flex flex-col gap-sm">
           <Label for="ds-duration" class="justify-between"
-            >Duration <span class="tabular-nums">{{ duration }} ms</span></Label
+            >Duration <span><AnimatedNumber :value="duration ?? 0" live /> ms</span></Label
           >
           <input
             id="ds-duration"
             v-model.number="duration"
             type="range"
-            min="10"
-            :max="
-              selected === 'mesh'
-                ? 24000
-                : selected === 'skeleton' || selected === 'spinner'
-                  ? 4000
-                  : 1000
-            "
+            :min="minDuration"
+            :max="maxDuration"
             step="10"
             :aria-valuetext="`${duration} milliseconds`"
             class="w-full accent-primary"

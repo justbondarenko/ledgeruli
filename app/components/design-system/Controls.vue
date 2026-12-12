@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Bell, ChevronDown, CircleAlert, CircleHelp, Info, Star } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import {
@@ -94,7 +95,7 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
                     <DropdownMenuItem
                       v-for="format in ['PDF', 'CSV']"
                       :key="format"
-                      @select="toast.success(format + ' preview selected')"
+                      @select="showSuccessToast(format + ' preview selected')"
                       >{{ format }}</DropdownMenuItem
                     >
                   </DropdownMenuGroup>
@@ -221,7 +222,7 @@ const statuses = ['draft', 'issued', 'paid', 'void'] as const
       >
     </Alert>
     <ButtonGroup aria-label="Sample notifications">
-      <Button variant="outline" @click="toast.success('Sample saved')">Success</Button>
+      <Button variant="outline" @click="showSuccessToast('Sample saved')">Success</Button>
       <Button variant="outline" @click="toast.warning('Review the sample rate')">Warning</Button>
       <Button variant="outline" @click="toast.error('Sample failed')">Error</Button>
     </ButtonGroup>

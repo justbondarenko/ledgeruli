@@ -62,6 +62,7 @@ async function setFiled() {
     :data-severity="status?.severity"
     data-testid="declaration-banner"
   >
+    <template #title><AnimatedNumber :value="headline" /></template>
     <template #context>
       <template v-if="filings.data.value">
         <span>{{ formatPeriod(filing.period) }} declaration</span>
@@ -77,7 +78,7 @@ async function setFiled() {
       <div class="flex flex-wrap items-center gap-2 text-body-sm">
         <span class="return-tax-label">Tax for this return</span>
         <strong class="font-semibold tabular-nums" data-testid="declaration-amount">
-          <MoneyValue :amount="taxDue" currency="GEL" />
+          <MoneyValue motion="enter" :amount="taxDue" currency="GEL" />
         </strong>
         <Button
           variant="ghost"

@@ -62,7 +62,7 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
   <FinancialHero :title="`${formatPeriod(period)} return`" artwork="/declaration-calculator.webp">
     <template #context>
       <span>{{ context }}</span
-      ><span class="hero-status">{{ filingStatus }}</span>
+      ><span class="hero-status"><AnimatedNumber :value="filingStatus" /></span>
     </template>
     <template #actions><slot /></template>
     <dl class="declaration-facts" aria-label="Declaration details">
@@ -76,18 +76,18 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
       <div>
         <dt>Turnover</dt>
         <dd v-if="hasUsd || !hasEur">
-          <MoneyValue v-if="totals" :amount="totals.monthlyUsd" currency="USD" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.monthlyUsd" currency="USD" /><span v-else
             >—</span
           >
         </dd>
         <dd v-if="totals && hasEur">
-          <MoneyValue :amount="totals.monthlyEur" currency="EUR" />
+          <MoneyValue motion="enter" :amount="totals.monthlyEur" currency="EUR" />
         </dd>
       </div>
       <div>
         <dt>Turnover GEL</dt>
         <dd>
-          <MoneyValue v-if="totals" :amount="totals.monthlyGel" currency="GEL" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.monthlyGel" currency="GEL" /><span v-else
             >—</span
           >
         </dd>
@@ -95,7 +95,7 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
       <div>
         <dt>{{ review && !needsVerification ? 'Tax due (1%)' : 'Estimated tax (1%)' }}</dt>
         <dd>
-          <MoneyValue v-if="totals" :amount="totals.taxDueGel" currency="GEL" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.taxDueGel" currency="GEL" /><span v-else
             >—</span
           >
         </dd>

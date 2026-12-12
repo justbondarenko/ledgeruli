@@ -10,7 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
   InputGroupAddon,
@@ -194,7 +194,7 @@ async function sendTest(day: ReminderDay) {
                   :placeholder="connected ? maskedPlaceholder : undefined"
                   :disabled="busy"
                   :aria-invalid="Boolean(errors.botToken)"
-                  aria-describedby="notification-bot-token-status notification-bot-token-help"
+                  aria-describedby="notification-bot-token-status notification-bot-token-help notification-bot-token-feedback"
                 />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
@@ -216,7 +216,7 @@ async function sendTest(day: ReminderDay) {
                     : 'Paste the token from BotFather.'
                 }}
               </FieldDescription>
-              <FieldError :errors="errors.botToken" />
+              <FieldFeedback id="notification-bot-token-feedback" :error="errors.botToken" />
             </Field>
             <Field :data-invalid="Boolean(errors.chatId)">
               <FieldLabel for="notification-chat-id">Chat ID</FieldLabel>
@@ -230,7 +230,7 @@ async function sendTest(day: ReminderDay) {
                   :placeholder="!showChatId && chatId ? maskedPlaceholder : undefined"
                   :disabled="busy"
                   :aria-invalid="Boolean(errors.chatId)"
-                  aria-describedby="notification-chat-id-help"
+                  aria-describedby="notification-chat-id-help notification-chat-id-feedback"
                 />
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
@@ -266,7 +266,7 @@ async function sendTest(day: ReminderDay) {
                 >
                 response for your private chat.
               </FieldDescription>
-              <FieldError :errors="errors.chatId" />
+              <FieldFeedback id="notification-chat-id-feedback" :error="errors.chatId" />
             </Field>
           </FieldGroup>
           <div class="flex flex-wrap justify-end gap-sm">

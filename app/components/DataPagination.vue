@@ -31,14 +31,14 @@ const range = computed(() => pageRangeLabel(props.result))
 
 <template>
   <div
-    class="flex flex-wrap items-center justify-between gap-base"
+    class="data-pagination flex flex-wrap items-center justify-between gap-base"
     data-testid="pagination"
     :data-page="result.page"
     :data-per-page="result.perPage"
     :data-total="result.total"
   >
     <span class="text-body-sm text-muted-foreground tabular-nums" data-testid="pagination-range">
-      {{ range }}
+      <span :key="range" class="inline-block motion-safe:motion-enter">{{ range }}</span>
     </span>
 
     <div class="flex items-center gap-sm">
@@ -66,7 +66,7 @@ const range = computed(() => pageRangeLabel(props.result))
         data-testid="page-previous"
         @click="emit('update:page', result.page - 1)"
       >
-        <ChevronLeft aria-hidden="true" />
+        <ChevronLeft class="page-arrow-back" aria-hidden="true" />
       </Button>
       <Button
         variant="outline"
@@ -76,7 +76,7 @@ const range = computed(() => pageRangeLabel(props.result))
         data-testid="page-next"
         @click="emit('update:page', result.page + 1)"
       >
-        <ChevronRight aria-hidden="true" />
+        <ChevronRight class="page-arrow-next" aria-hidden="true" />
       </Button>
     </div>
   </div>

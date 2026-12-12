@@ -7,7 +7,6 @@ import type { Invoice, InvoiceStatus } from '#shared/schemas/invoice'
 import type { Paginated } from '#shared/schemas/pagination'
 import { DEFAULT_PAGE_SIZE } from '#shared/schemas/pagination'
 import { canEdit, canTransition } from '#shared/utils/invoice'
-import { formatCurrency } from '#shared/utils/currency'
 import { formatDate } from '#shared/utils/dates'
 import EmptyState from '@/components/EmptyState.vue'
 import DataPagination from '@/components/DataPagination.vue'
@@ -139,6 +138,7 @@ async function confirmDelete() {
         <SelectTrigger
           class="w-[160px] data-[size=default]:h-9"
           aria-label="Filter by invoice status"
+          :data-filtered="status !== ALL"
           data-testid="invoice-status-filter"
         >
           <SelectValue />
@@ -155,167 +155,174 @@ async function confirmDelete() {
       </Select>
     </div>
 
-    <div
-      v-if="fetchStatus === 'pending'"
-      class="flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4"
-      data-testid="invoices-loading"
+    <FilterResults
+      :pending="fetchStatus === 'pending'"
+      :has-results="invoices.length > 0"
+      label="invoices"
     >
-      <Skeleton class="h-10 w-full rounded-md" />
-      <Skeleton v-for="row in 5" :key="row" class="h-12 w-full rounded-md" />
-    </div>
-
-    <EmptyState
-      v-else-if="invoices.length === 0 && isFiltered"
-      :icon="FileText"
-      title="No matching invoices"
-      description="Nothing here matches those filters."
-      test-id="invoices-no-matches"
-    >
-      <Button
-        variant="outline"
-        @click="
-          () => {
-            search = ''
-            status = ALL
-          }
-        "
-      >
-        Clear filters
-      </Button>
-    </EmptyState>
-
-    <EmptyState
-      v-else-if="invoices.length === 0"
-      :icon="FileText"
-      title="No invoices yet"
-      description="Draft one, then issue it when the wording is right."
-      test-id="invoices-empty"
-    >
-      <Button variant="outline" @click="navigateTo('/invoices/new')">
-        <Plus class="size-4" />
-        New invoice
-      </Button>
-    </EmptyState>
-
-    <template v-else>
-      <div class="hidden overflow-hidden rounded-lg border border-border bg-card md:block">
-        <Table class="text-base">
-          <TableHeader>
-            <TableRow>
-              <TableHead class="w-[170px]">Number</TableHead>
-              <TableHead>Client</TableHead>
-              <TableHead class="w-[160px]">Issued</TableHead>
-              <TableHead class="w-[160px]">Pay until</TableHead>
-              <TableHead class="w-[140px] text-right">Total</TableHead>
-              <TableHead class="w-[120px] text-center">Status</TableHead>
-              <TableHead class="w-[80px]" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow
-              v-for="invoice in invoices"
-              :key="invoice.id"
-              class="cursor-pointer transition-colors hover:bg-muted/50"
-              data-testid="invoice-row"
-              @click="navigateTo(`/invoices/${invoice.id}`)"
-            >
-              <TableCell class="tabular-nums font-medium">{{ invoice.number ?? '—' }}</TableCell>
-              <TableCell>{{ invoice.client.legalName }}</TableCell>
-              <TableCell class="whitespace-nowrap">{{ formatDate(invoice.issueDate) }}</TableCell>
-              <TableCell class="whitespace-nowrap">{{ formatDate(invoice.dueDate) }}</TableCell>
-              <TableCell class="text-right tabular-nums font-semibold">
-                {{ formatCurrency(invoice.total, invoice.currency) }}
-              </TableCell>
-              <TableCell class="text-center">
-                <InvoiceStatusBadge :invoice="invoice" />
-              </TableCell>
-              <TableCell class="text-right" @click.stop>
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
-                    <Button variant="ghost" size="icon">
-                      <MoreHorizontal class="size-4" />
-                      <span class="sr-only">
-                        Actions for {{ invoice.number ?? invoice.client.legalName }}
-                      </span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem @click="navigateTo(`/invoices/${invoice.id}`)">
-                      <FileText class="size-4" />
-                      View
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="canEdit(invoice.status)"
-                      @click="navigateTo(`/invoices/${invoice.id}/edit`)"
-                    >
-                      <Pencil class="size-4" />
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem @click="duplicate(invoice)">
-                      <Copy class="size-4" />
-                      Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuItem @click="navigateTo(`/invoices/${invoice.id}/print`)">
-                      <Printer class="size-4" />
-                      Download PDF
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="canTransition(invoice.status, 'void')"
-                      variant="destructive"
-                      @click="voiding = invoice"
-                    >
-                      <Ban class="size-4" />
-                      Void
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      v-if="canEdit(invoice.status)"
-                      variant="destructive"
-                      @click="deleting = invoice"
-                    >
-                      <Trash2 class="size-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      </div>
-
-      <div class="flex flex-col gap-base md:hidden" data-testid="invoice-cards">
-        <Card
-          v-for="invoice in invoices"
-          :key="invoice.id"
-          class="cursor-pointer border border-border shadow-none transition-colors hover:border-foreground/30"
-          @click="navigateTo(`/invoices/${invoice.id}`)"
+      <template #loading>
+        <div
+          class="flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4"
+          data-testid="invoices-loading"
         >
-          <CardHeader>
-            <div class="flex items-start justify-between gap-sm">
-              <div class="flex flex-col gap-xs">
-                <span class="tabular-nums font-medium">{{ invoice.number ?? 'Draft' }}</span>
-                <span class="text-body-sm text-muted-foreground">
-                  {{ invoice.client.legalName }}
+          <Skeleton class="h-10 w-full rounded-md" />
+          <Skeleton v-for="row in 5" :key="row" class="h-12 w-full rounded-md" />
+        </div>
+      </template>
+
+      <EmptyState
+        v-if="invoices.length === 0 && isFiltered"
+        :icon="FileText"
+        title="No matching invoices"
+        description="Nothing here matches those filters."
+        test-id="invoices-no-matches"
+      >
+        <Button
+          variant="outline"
+          @click="
+            () => {
+              search = ''
+              status = ALL
+            }
+          "
+        >
+          Clear filters
+        </Button>
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="invoices.length === 0"
+        :icon="FileText"
+        title="No invoices yet"
+        description="Draft one, then issue it when the wording is right."
+        test-id="invoices-empty"
+      >
+        <Button variant="outline" @click="navigateTo('/invoices/new')">
+          <Plus class="size-4" />
+          New invoice
+        </Button>
+      </EmptyState>
+
+      <template v-else>
+        <div class="hidden overflow-hidden rounded-lg border border-border bg-card md:block">
+          <Table class="text-base">
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-[170px]">Number</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead class="w-[160px]">Issued</TableHead>
+                <TableHead class="w-[160px]">Pay until</TableHead>
+                <TableHead class="w-[140px] text-right">Total</TableHead>
+                <TableHead class="w-[120px] text-center">Status</TableHead>
+                <TableHead class="w-[80px]" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow
+                v-for="invoice in invoices"
+                :key="invoice.id"
+                class="cursor-pointer transition-colors hover:bg-muted/50"
+                data-testid="invoice-row"
+                @click="navigateTo(`/invoices/${invoice.id}`)"
+              >
+                <TableCell class="tabular-nums font-medium">{{ invoice.number ?? '—' }}</TableCell>
+                <TableCell>{{ invoice.client.legalName }}</TableCell>
+                <TableCell class="whitespace-nowrap">{{ formatDate(invoice.issueDate) }}</TableCell>
+                <TableCell class="whitespace-nowrap">{{ formatDate(invoice.dueDate) }}</TableCell>
+                <TableCell class="text-right tabular-nums font-semibold">
+                  <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
+                </TableCell>
+                <TableCell class="text-center">
+                  <InvoiceStatusBadge :invoice="invoice" />
+                </TableCell>
+                <TableCell class="text-right" @click.stop>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button variant="ghost" size="icon">
+                        <MoreHorizontal class="size-4" />
+                        <span class="sr-only">
+                          Actions for {{ invoice.number ?? invoice.client.legalName }}
+                        </span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem @click="navigateTo(`/invoices/${invoice.id}`)">
+                        <FileText class="size-4" />
+                        View
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="canEdit(invoice.status)"
+                        @click="navigateTo(`/invoices/${invoice.id}/edit`)"
+                      >
+                        <Pencil class="size-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem @click="duplicate(invoice)">
+                        <Copy class="size-4" />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem @click="navigateTo(`/invoices/${invoice.id}/print`)">
+                        <Printer class="size-4" />
+                        Download PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="canTransition(invoice.status, 'void')"
+                        variant="destructive"
+                        @click="voiding = invoice"
+                      >
+                        <Ban class="size-4" />
+                        Void
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        v-if="canEdit(invoice.status)"
+                        variant="destructive"
+                        @click="deleting = invoice"
+                      >
+                        <Trash2 class="size-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+
+        <div class="flex flex-col gap-base md:hidden" data-testid="invoice-cards">
+          <Card
+            v-for="invoice in invoices"
+            :key="invoice.id"
+            class="cursor-pointer border border-border shadow-none transition-colors hover:border-foreground/30"
+            @click="navigateTo(`/invoices/${invoice.id}`)"
+          >
+            <CardHeader>
+              <div class="flex items-start justify-between gap-sm">
+                <div class="flex flex-col gap-xs">
+                  <span class="tabular-nums font-medium">{{ invoice.number ?? 'Draft' }}</span>
+                  <span class="text-body-sm text-muted-foreground">
+                    {{ invoice.client.legalName }}
+                  </span>
+                </div>
+                <InvoiceStatusBadge :invoice="invoice" />
+              </div>
+            </CardHeader>
+            <CardContent class="flex flex-col gap-1 text-body-sm text-muted-foreground">
+              <div class="flex justify-between">
+                <span>Pay until</span>
+                <span class="text-foreground">{{ formatDate(invoice.dueDate) }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>Total</span>
+                <span class="tabular-nums font-semibold text-foreground">
+                  <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
                 </span>
               </div>
-              <InvoiceStatusBadge :invoice="invoice" />
-            </div>
-          </CardHeader>
-          <CardContent class="flex flex-col gap-1 text-body-sm text-muted-foreground">
-            <div class="flex justify-between">
-              <span>Pay until</span>
-              <span class="text-foreground">{{ formatDate(invoice.dueDate) }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span>Total</span>
-              <span class="tabular-nums font-semibold text-foreground">
-                {{ formatCurrency(invoice.total, invoice.currency) }}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </template>
+            </CardContent>
+          </Card>
+        </div>
+      </template>
+    </FilterResults>
 
     <DataPagination
       v-if="invoices.length > 0"

@@ -453,7 +453,7 @@ onMounted(async () => {
           </CardHeader>
           <CardContent>
             <p class="tabular-nums text-2xl font-semibold">
-              ₾ {{ formatAmount(result.fields.expectedField26) }}
+              ₾ <AnimatedNumber :value="formatAmount(result.fields.expectedField26)" />
             </p>
             <p class="mt-xs text-label-md text-muted-foreground">
               Field 26 should fill automatically at 1%.
@@ -490,7 +490,7 @@ onMounted(async () => {
 
       <div>
         <h2 class="font-heading text-xl font-semibold">
-          Pay ₾ {{ formatAmount(result.totals.taxDueGel) }}
+          Pay ₾ <AnimatedNumber :value="formatAmount(result.totals.taxDueGel)" />
         </h2>
         <p class="mt-xs text-body-sm text-muted-foreground">
           Use either rs.ge or a Georgian bank treasury transfer.

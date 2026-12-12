@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 
 const props = defineProps<{
@@ -101,7 +101,7 @@ async function save() {
       </DialogHeader>
 
       <form class="flex flex-col gap-base" @submit.prevent="save">
-        <FieldGroup>
+        <FieldGroup class="feedback-fields">
           <Field
             v-for="field in FIELDS"
             :key="field.key"
@@ -113,8 +113,12 @@ async function save() {
               v-model="values[field.key]"
               :data-testid="`bank-${field.key}`"
               :aria-invalid="Boolean(errors[field.key])"
+              :aria-describedby="`bank-${field.key}-feedback`"
             />
-            <FieldError :errors="[errors[field.key]]" />
+            <FieldFeedback
+              :id="`bank-${field.key}-feedback`"
+              :error="errors[field.key]"
+            />
           </Field>
         </FieldGroup>
 

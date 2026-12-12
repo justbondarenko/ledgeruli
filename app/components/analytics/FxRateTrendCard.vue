@@ -252,7 +252,7 @@ function tooltipLeftPercent(x: number) {
           data-testid="fx-hover-tooltip"
         >
           <span class="text-muted-foreground">{{ selectedPoint.shortLabel }}</span>
-          <strong>₾ {{ formatRate(selectedPoint.rate) }}</strong>
+          <strong>₾ <AnimatedNumber :value="formatRate(selectedPoint.rate)" live /></strong>
         </div>
 
         <svg
@@ -397,7 +397,7 @@ function tooltipLeftPercent(x: number) {
             class="inline-flex items-center gap-1 text-label-md font-medium text-muted-foreground hover:text-foreground hover:underline"
           >
             <span>
-              {{ selectedPoint.transactionCount }}
+              <AnimatedNumber :value="selectedPoint.transactionCount" />
               {{ selectedPoint.transactionCount === 1 ? 'record' : 'records' }}
             </span>
             <ArrowUpRight :size="14" aria-hidden="true" />
@@ -408,13 +408,13 @@ function tooltipLeftPercent(x: number) {
           <div>
             <dt>Month’s rate</dt>
             <dd class="tabular-nums" data-testid="fx-selected-rate">
-              ₾ {{ formatRate(selectedPoint.rate) }}
+              ₾ <AnimatedNumber :value="formatRate(selectedPoint.rate)" live />
             </dd>
           </div>
           <div>
             <dt>{{ activeSeries.code }} received</dt>
             <dd>
-              <MoneyValue :amount="selectedPoint.amount" :currency="activeSeries.code" />
+              <MoneyValue motion="live" :amount="selectedPoint.amount" :currency="activeSeries.code" />
             </dd>
           </div>
           <div>
@@ -427,14 +427,14 @@ function tooltipLeftPercent(x: number) {
                   : undefined
               "
             >
-              ₾ {{ formatRate(activeSeries.summary.weightedAvgRate) }}
+              ₾ <AnimatedNumber :value="formatRate(activeSeries.summary.weightedAvgRate)" />
             </dd>
           </div>
           <div>
             <dt>Lowest – highest</dt>
             <dd class="tabular-nums">
-              ₾ {{ formatRate(activeSeries.summary.minRate) }} – ₾
-              {{ formatRate(activeSeries.summary.maxRate) }}
+              ₾ <AnimatedNumber :value="formatRate(activeSeries.summary.minRate)" /> – ₾
+              <AnimatedNumber :value="formatRate(activeSeries.summary.maxRate)" />
             </dd>
           </div>
         </dl>

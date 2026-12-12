@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { DialogFooter } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
   InputGroupAddon,
@@ -314,9 +314,13 @@ async function save() {
               v-model="date"
               :max="todayDate"
               :invalid="Boolean(errors.date)"
+              aria-describedby="record-date-feedback"
             />
-            <FieldDescription>The date the payment landed in your account.</FieldDescription>
-            <FieldError v-if="errors.date">{{ errors.date }}</FieldError>
+            <FieldFeedback
+              id="record-date-feedback"
+              :error="errors.date"
+              hint="The date the payment landed in your account."
+            />
           </Field>
 
           <Field :data-invalid="errors.amount || errors.currency ? true : undefined">
@@ -335,6 +339,7 @@ async function save() {
                 placeholder="0.00"
                 :data-testid="record ? 'edit-amount-input' : 'record-amount'"
                 :aria-invalid="errors.amount ? true : undefined"
+                aria-describedby="record-rate record-amount-feedback"
                 required
               />
               <InputGroupAddon align="inline-end">
@@ -368,28 +373,19 @@ async function save() {
                 </DropdownMenu>
               </InputGroupAddon>
             </InputGroup>
-            <FieldDescription
-              class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
-            >
-              <span data-testid="nbg-rate">
-                Rate
-                <template v-if="rateLoading">Fetching…</template>
-                <template v-else-if="rateError">Unavailable</template>
-                <template v-else-if="currentRate"
-                  >1 {{ currency }} = {{ currentRate }} GEL</template
-                >
-                <template v-else>—</template>
-              </span>
-              <span data-testid="converted-amount">
-                Converted
-                <span class="ml-1 font-medium text-foreground">
-                  {{ convertedGEL ? `${convertedGEL} GEL` : '—' }}
-                </span>
-              </span>
-            </FieldDescription>
-            <FieldError v-if="errors.amount || errors.currency">
-              {{ errors.amount || errors.currency }}
-            </FieldError>
+            <RateFeedback
+              id="record-rate"
+              :currency="currency"
+              :rate="currentRate"
+              :converted="convertedGEL"
+              :pending="rateLoading"
+              :failed="rateError"
+            />
+            <FieldFeedback
+              id="record-amount-feedback"
+              :error="errors.amount || errors.currency"
+              wrap
+            />
           </Field>
 
           <Field v-if="!record" :data-invalid="errors.attachments ? true : undefined">
@@ -406,6 +402,7 @@ async function save() {
                   size="sm"
                   :disabled="attachments.length >= 10"
                   data-testid="choose-attachments-button"
+                  aria-describedby="record-attachments-feedback"
                   @click="fileInput?.click()"
                 >
                   <Upload class="size-3.5 mr-1" />
@@ -455,7 +452,7 @@ async function save() {
               </ul>
             </div>
 
-            <FieldError v-if="errors.attachments">{{ errors.attachments }}</FieldError>
+            <FieldFeedback id="record-attachments-feedback" :error="errors.attachments" />
           </Field>
 
           <div v-else class="flex flex-col gap-xs">
@@ -477,9 +474,13 @@ async function save() {
               maxlength="1000"
               placeholder="Client, invoice reference, or context"
               :aria-invalid="errors.notes ? true : undefined"
+              aria-describedby="record-notes-feedback"
             />
-            <FieldDescription>Up to 1,000 characters.</FieldDescription>
-            <FieldError v-if="errors.notes">{{ errors.notes }}</FieldError>
+            <FieldFeedback
+              id="record-notes-feedback"
+              :error="errors.notes"
+              hint="Up to 1,000 characters."
+            />
           </Field>
         </FieldGroup>
       </div>

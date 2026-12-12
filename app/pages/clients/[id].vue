@@ -4,7 +4,6 @@ import { computed, ref } from 'vue'
 import type { Client } from '#shared/schemas/client'
 import type { Invoice } from '#shared/schemas/invoice'
 import type { Paginated } from '#shared/schemas/pagination'
-import { formatCurrency } from '#shared/utils/currency'
 import { formatDate } from '#shared/utils/dates'
 import { addDecimals } from '#shared/utils/decimal'
 import EmptyState from '@/components/EmptyState.vue'
@@ -141,25 +140,25 @@ const totals = computed(() => {
             <div class="flex flex-col">
               <span class="font-sans text-xs font-medium text-muted-foreground"> Invoices </span>
               <span class="tabular-nums text-heading-sm" data-testid="client-invoice-count">
-                {{ totals.count }}
+                <AnimatedNumber :value="totals.count" />
               </span>
             </div>
             <div class="flex flex-col">
               <span class="font-sans text-xs font-medium text-muted-foreground">
                 Awaiting payment
               </span>
-              <span class="tabular-nums text-heading-sm">{{ totals.outstanding }}</span>
+              <span class="tabular-nums text-heading-sm"><AnimatedNumber :value="totals.outstanding" /></span>
             </div>
             <div class="flex flex-col">
               <span class="font-sans text-xs font-medium text-muted-foreground">Billed</span>
               <span class="tabular-nums text-heading-sm" data-testid="client-billed">
-                {{ formatCurrency(totals.billed, totals.currency) }}
+                <MoneyValue motion="enter" :amount="totals.billed" :currency="totals.currency" />
               </span>
             </div>
             <div class="flex flex-col">
               <span class="font-sans text-xs font-medium text-muted-foreground"> Received </span>
               <span class="tabular-nums text-heading-sm" data-testid="client-received">
-                {{ formatCurrency(totals.received, totals.currency) }}
+                <MoneyValue motion="enter" :amount="totals.received" :currency="totals.currency" />
               </span>
             </div>
           </CardContent>
@@ -210,7 +209,7 @@ const totals = computed(() => {
                 <TableCell class="whitespace-nowrap">{{ formatDate(invoice.issueDate) }}</TableCell>
                 <TableCell class="whitespace-nowrap">{{ formatDate(invoice.dueDate) }}</TableCell>
                 <TableCell class="text-right tabular-nums font-semibold">
-                  {{ formatCurrency(invoice.total, invoice.currency) }}
+                  <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
                 </TableCell>
                 <TableCell class="text-center">
                   <InvoiceStatusBadge :invoice="invoice" />
@@ -246,7 +245,7 @@ const totals = computed(() => {
             <CardContent class="flex items-center justify-between text-body-sm">
               <span class="text-muted-foreground">Total</span>
               <span class="tabular-nums font-semibold text-foreground">
-                {{ formatCurrency(invoice.total, invoice.currency) }}
+                <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
               </span>
             </CardContent>
           </Card>

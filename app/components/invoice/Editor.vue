@@ -8,14 +8,13 @@ import type { Currency } from '#shared/schemas/record'
 import type { Invoice, InvoiceDocument, InvoiceItem } from '#shared/schemas/invoice'
 import { invoiceInputSchema } from '#shared/schemas/invoice'
 import { dueDateDefault, todayIso } from '#shared/utils/dates'
-import { formatCurrency } from '#shared/utils/currency'
 import { invoiceTotal } from '#shared/utils/invoice'
 import DatePicker from '@/components/DatePicker.vue'
 import ClientDialog from '@/components/client/ClientDialog.vue'
 import InvoiceDocumentView from '@/components/invoice/Document.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -263,7 +262,12 @@ async function save() {
             <Field :data-invalid="Boolean(errors.clientId)">
               <FieldLabel for="invoice-client">Bill to</FieldLabel>
               <Select :model-value="form.clientId" @update:model-value="onClientChange">
-                <SelectTrigger id="invoice-client" data-testid="invoice-client">
+                <SelectTrigger
+                  id="invoice-client"
+                  data-testid="invoice-client"
+                  :aria-invalid="Boolean(errors.clientId)"
+                  aria-describedby="invoice-client-feedback"
+                >
                   <SelectValue placeholder="Choose a client" />
                 </SelectTrigger>
                 <SelectContent>
@@ -275,7 +279,7 @@ async function save() {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <FieldError :errors="[errors.clientId]" />
+              <FieldFeedback id="invoice-client-feedback" :error="errors.clientId" />
             </Field>
 
             <Field v-if="bankAccounts.length > 1">
@@ -308,9 +312,10 @@ async function save() {
                 id="invoice-issue-date"
                 v-model="form.issueDate"
                 :invalid="Boolean(errors.issueDate)"
+                aria-describedby="invoice-issue-date-feedback"
                 data-testid="invoice-issue-date"
               />
-              <FieldError :errors="[errors.issueDate]" />
+              <FieldFeedback id="invoice-issue-date-feedback" :error="errors.issueDate" />
             </Field>
 
             <Field :data-invalid="Boolean(errors.dueDate)">
@@ -322,6 +327,7 @@ async function save() {
                 :model-value="form.dueDate"
                 :min="form.issueDate"
                 :invalid="Boolean(errors.dueDate)"
+                aria-describedby="invoice-due-date-feedback"
                 data-testid="invoice-due-date"
                 @update:model-value="
                   (value) => {
@@ -330,7 +336,7 @@ async function save() {
                   }
                 "
               />
-              <FieldError :errors="[errors.dueDate]" />
+              <FieldFeedback id="invoice-due-date-feedback" :error="errors.dueDate" wrap />
             </Field>
 
             <Field>
@@ -361,6 +367,8 @@ async function save() {
               :key="item.id"
               class="flex flex-col gap-sm rounded-md border border-border p-base"
               data-testid="invoice-item-row"
+              role="group"
+              aria-describedby="invoice-items-feedback"
             >
               <div class="flex items-start gap-sm">
                 <Input
@@ -395,7 +403,7 @@ async function save() {
               />
             </div>
 
-            <FieldError :errors="[errors.items]" />
+            <FieldFeedback id="invoice-items-feedback" :error="errors.items" />
 
             <div class="flex items-center justify-between">
               <Button
@@ -411,7 +419,7 @@ async function save() {
                 class="tabular-nums text-body-md font-semibold"
                 data-testid="invoice-running-total"
               >
-                {{ formatCurrency(total, form.currency) }}
+                <MoneyValue :amount="total" :currency="form.currency" motion="live" />
               </span>
             </div>
           </CardContent>

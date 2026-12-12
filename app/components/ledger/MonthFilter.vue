@@ -83,7 +83,12 @@ function onMonthChange(val: unknown) {
       :disabled="currentYear === 'all'"
       @update:model-value="onMonthChange"
     >
-      <SelectTrigger class="data-[size=default]:h-9 w-[140px]" aria-label="Filter by month" data-testid="month-filter-trigger">
+      <SelectTrigger
+        class="data-[size=default]:h-9 w-[140px]"
+        :data-filtered="currentMonth !== 'all'"
+        aria-label="Filter by month"
+        data-testid="month-filter-trigger"
+      >
         <SelectValue placeholder="All months" />
       </SelectTrigger>
       <SelectContent>
@@ -98,7 +103,12 @@ function onMonthChange(val: unknown) {
 
     <!-- Year Select -->
     <Select :model-value="currentYear" @update:model-value="onYearChange">
-      <SelectTrigger class="data-[size=default]:h-9 w-[120px]" aria-label="Filter by year" data-testid="ledger-year-trigger">
+      <SelectTrigger
+        class="data-[size=default]:h-9 w-[120px]"
+        :data-filtered="currentYear !== 'all'"
+        aria-label="Filter by year"
+        data-testid="ledger-year-trigger"
+      >
         <SelectValue placeholder="All years" />
       </SelectTrigger>
       <SelectContent>

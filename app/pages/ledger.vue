@@ -186,97 +186,99 @@ watch([selectedMonth, perPage], () => {
       />
     </div>
 
-    <!-- Loading Skeleton -->
-    <div v-if="loading" class="flex flex-col gap-lg" data-testid="ledger-loading">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
-        <div
-          v-for="i in 4"
-          :key="i"
-          class="flex min-h-[120px] flex-col justify-between rounded-xl border border-border/40 bg-card p-4 md:p-6"
-        >
-          <div class="flex items-center gap-2">
-            <Skeleton class="size-4 rounded-sm" />
-            <Skeleton class="h-3 w-20" />
+    <FilterResults :pending="loading" :has-results="records.length > 0" label="records">
+      <template #loading>
+        <div class="flex flex-col gap-lg" data-testid="ledger-loading">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            <div
+              v-for="i in 4"
+              :key="i"
+              class="flex min-h-[120px] flex-col justify-between rounded-xl border border-border/40 bg-card p-4 md:p-6"
+            >
+              <div class="flex items-center gap-2">
+                <Skeleton class="size-4 rounded-sm" />
+                <Skeleton class="h-3 w-20" />
+              </div>
+              <Skeleton class="h-7 w-28" />
+            </div>
           </div>
-          <Skeleton class="h-7 w-28" />
+          <div class="flex flex-col gap-3 overflow-hidden rounded-md border border-border bg-card p-4">
+            <Skeleton class="h-8 w-full" />
+            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
+          </div>
+        </div>
+      </template>
+
+      <!-- Empty State -->
+      <EmptyState
+        v-if="!records || records.length === 0"
+        :icon="Inbox"
+        title="No records found"
+        :description="
+          selectedMonth
+            ? 'No income records match the selected month filter.'
+            : 'No income records have been recorded yet.'
+        "
+        test-id="ledger-empty"
+      >
+        <Button size="lg" data-testid="empty-add-record-button" @click="createDialogOpen = true">
+          <Plus class="size-4" />
+          Add record
+        </Button>
+      </EmptyState>
+
+      <!-- Records Content -->
+      <div v-else class="flex flex-col gap-lg">
+        <!-- Quick Overview -->
+        <div class="metric-grid" data-testid="ledger-overview">
+          <StatCard
+            label="Transactions"
+            :icon="Receipt"
+            :value="result.total"
+            test-id="card-transactions"
+          />
+
+          <StatCard
+            label="Total USD"
+            :icon="DollarSign"
+            :value="totals.totalUsd"
+            currency="USD"
+            copyable
+            test-id="card-usd"
+          />
+
+          <StatCard
+            v-if="totals.hasEur"
+            label="Total EUR"
+            :icon="Euro"
+            :value="totals.totalEur"
+            currency="EUR"
+            copyable
+            test-id="card-eur"
+          />
+
+          <StatCard
+            label="Turnover GEL"
+            :icon="Coins"
+            :value="totals.totalGel"
+            currency="GEL"
+            copyable
+            test-id="card-gel"
+          />
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block" data-testid="desktop-ledger-table">
+          <Table :records="records" @view="openView" @edit="openEdit" @delete="openDelete" />
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden" data-testid="mobile-ledger-cards">
+          <CardList :records="records" @view="openView" @edit="openEdit" @delete="openDelete" />
         </div>
       </div>
-      <div class="flex flex-col gap-3 overflow-hidden rounded-md border border-border bg-card p-4">
-        <Skeleton class="h-8 w-full" />
-        <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
-      </div>
-    </div>
+    </FilterResults>
 
-    <!-- Empty State -->
-    <EmptyState
-      v-else-if="!records || records.length === 0"
-      :icon="Inbox"
-      title="No records found"
-      :description="
-        selectedMonth
-          ? 'No income records match the selected month filter.'
-          : 'No income records have been recorded yet.'
-      "
-      test-id="ledger-empty"
-    >
-      <Button size="lg" data-testid="empty-add-record-button" @click="createDialogOpen = true">
-        <Plus class="size-4" />
-        Add record
-      </Button>
-    </EmptyState>
-
-    <!-- Records Content -->
-    <div v-else class="flex flex-col gap-lg">
-      <!-- Quick Overview -->
-      <div class="metric-grid" data-testid="ledger-overview">
-        <StatCard
-          label="Transactions"
-          :icon="Receipt"
-          :value="result.total"
-          test-id="card-transactions"
-        />
-
-        <StatCard
-          label="Total USD"
-          :icon="DollarSign"
-          :value="totals.totalUsd"
-          currency="USD"
-          copyable
-          test-id="card-usd"
-        />
-
-        <StatCard
-          v-if="totals.hasEur"
-          label="Total EUR"
-          :icon="Euro"
-          :value="totals.totalEur"
-          currency="EUR"
-          copyable
-          test-id="card-eur"
-        />
-
-        <StatCard
-          label="Turnover GEL"
-          :icon="Coins"
-          :value="totals.totalGel"
-          currency="GEL"
-          copyable
-          test-id="card-gel"
-        />
-      </div>
-
-      <!-- Desktop Table -->
-      <div class="hidden md:block" data-testid="desktop-ledger-table">
-        <Table :records="records" @view="openView" @edit="openEdit" @delete="openDelete" />
-      </div>
-
-      <!-- Mobile Cards -->
-      <div class="md:hidden" data-testid="mobile-ledger-cards">
-        <CardList :records="records" @view="openView" @edit="openEdit" @delete="openDelete" />
-      </div>
-    </div>
-
-    <!-- Create Dialog -->
     <DataPagination
       v-if="records.length > 0"
       :result="result"

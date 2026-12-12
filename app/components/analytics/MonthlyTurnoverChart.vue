@@ -129,7 +129,7 @@ function onModeChange(next: unknown) {
           :to="{ path: '/ledger', query: { month: selectedBucket.month } }"
           class="inline-flex items-center gap-1 text-label-md font-medium text-muted-foreground hover:text-foreground hover:underline"
         >
-          <span>{{ selectedBucket.transactionCount }} {{ selectedBucket.transactionCount === 1 ? 'record' : 'records' }}</span>
+          <span><AnimatedNumber :value="selectedBucket.transactionCount" /> {{ selectedBucket.transactionCount === 1 ? 'record' : 'records' }}</span>
           <ArrowUpRight :size="14" aria-hidden="true" />
         </NuxtLink>
       </div>
@@ -137,19 +137,19 @@ function onModeChange(next: unknown) {
       <dl class="bucket-metrics">
         <div>
           <dt>Income (GEL)</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalGel" currency="GEL" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalGel" currency="GEL" /></dd>
         </div>
         <div>
           <dt>1% tax</dt>
-          <dd><MoneyValue :amount="selectedBucket.taxDueGel" currency="GEL" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.taxDueGel" currency="GEL" /></dd>
         </div>
         <div>
           <dt>USD</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalUsd" currency="USD" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalUsd" currency="USD" /></dd>
         </div>
         <div v-if="selectedBucket.totalEur !== '0'">
           <dt>EUR</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalEur" currency="EUR" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalEur" currency="EUR" /></dd>
         </div>
       </dl>
     </div>

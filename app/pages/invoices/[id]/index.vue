@@ -17,7 +17,6 @@ import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import type { Invoice } from '#shared/schemas/invoice'
 import { canEdit, canTransition } from '#shared/utils/invoice'
-import { formatCurrency } from '#shared/utils/currency'
 import { formatDate } from '#shared/utils/dates'
 import InvoiceDocumentView from '@/components/invoice/Document.vue'
 import IssueDialog from '@/components/invoice/IssueDialog.vue'
@@ -229,8 +228,11 @@ async function duplicate() {
       data-print-hide
     >
       <span data-testid="invoice-paid-summary">
-        Paid {{ formatCurrency(invoice.paidAmount ?? '0', invoice.paidCurrency ?? invoice.currency)
-        }}<span v-if="invoice.paidAt"> on {{ formatDate(invoice.paidAt.slice(0, 10)) }}</span
+        Paid <MoneyValue
+          motion="enter"
+          :amount="invoice.paidAmount ?? '0'"
+          :currency="invoice.paidCurrency ?? invoice.currency"
+        /><span v-if="invoice.paidAt"> on {{ formatDate(invoice.paidAt.slice(0, 10)) }}</span
         >.
       </span>
 
@@ -283,9 +285,10 @@ async function duplicate() {
           <DialogTitle>Undo this payment?</DialogTitle>
           <DialogDescription>
             The ledger record for
-            {{
-              formatCurrency(invoice.paidAmount ?? '0', invoice.paidCurrency ?? invoice.currency)
-            }}
+            <MoneyValue
+              :amount="invoice.paidAmount ?? '0'"
+              :currency="invoice.paidCurrency ?? invoice.currency"
+            />
             will be deleted and the invoice goes back to awaiting payment.
           </DialogDescription>
         </DialogHeader>

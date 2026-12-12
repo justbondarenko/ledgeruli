@@ -103,13 +103,13 @@ const resolvedWindow = computed(
 
     <div class="threshold-figures">
       <div class="threshold-used" data-testid="threshold-used">
-        <MoneyValue :amount="threshold.usedGel" currency="GEL" :compact="compact" />
+        <MoneyValue motion="enter" :amount="threshold.usedGel" currency="GEL" :compact="compact" />
         <span class="threshold-limit">
           / <MoneyValue :amount="threshold.limitGel" currency="GEL" :compact="compact" />
         </span>
       </div>
       <span class="threshold-percent tabular-nums" data-testid="threshold-percent">
-        {{ threshold.percentUsed }}%
+        <AnimatedNumber :value="threshold.percentUsed" />%
       </span>
     </div>
 
@@ -128,7 +128,7 @@ const resolvedWindow = computed(
       <span class="text-label-md text-muted-foreground">
         Left before limit:
         <strong class="font-medium text-foreground tabular-nums" data-testid="threshold-remaining">
-          <MoneyValue :amount="threshold.remainingGel" currency="GEL" />
+          <MoneyValue motion="enter" :amount="threshold.remainingGel" currency="GEL" />
         </strong>
       </span>
     </div>

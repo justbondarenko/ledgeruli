@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { CalendarDate } from '@internationalized/date'
-import { CircleAlert, CircleCheck, LoaderCircle } from '@lucide/vue'
+import { CircleAlert, Play } from '@lucide/vue'
 import { useTimeoutFn } from '@vueuse/core'
-import { toast } from 'vue-sonner'
 import { formatDate } from '#shared/utils/dates'
+import { showSuccessToast } from '@/lib/statusToast'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -25,7 +25,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Field, FieldGroup, FieldLabel, FieldError, FieldDescription } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel, FieldDescription } from '@/components/ui/field'
 import { positiveDecimalSchema } from '#shared/schemas/record'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 useHead({ title: 'Design system' })
 
@@ -105,6 +106,8 @@ const motions = [
 ]
 const motionKey = ref(0)
 
+const loaderTypes = { data: 'Data', form: 'Form', button: 'Button' }
+const loader = ref<keyof typeof loaderTypes>('data')
 const examples = {
   instant: { label: 'Instant', duration: 50 },
   delayed: { label: 'Delayed', duration: 1200 },
@@ -123,6 +126,13 @@ const { start } = useTimeoutFn(
   () => (request.value ? examples[request.value].duration : 0),
   { immediate: false },
 )
+
+function chooseLoader(value: unknown) {
+  if (value === 'button' || value === 'form' || value === 'data') {
+    loader.value = value
+    result.value = null
+  }
+}
 
 function unavailable(example: Example) {
   return !!request.value || (example === 'retry' && result.value !== 'failure')
@@ -147,6 +157,7 @@ const rows = [
     <PageHeader title="Design system" />
 
     <DesignSystemTools />
+    <DesignSystemNumbers />
     <DesignSystemControls />
 
     <!-- Buttons -->
@@ -211,14 +222,14 @@ const rows = [
             :aria-invalid="invalid"
             aria-describedby="ds-validation"
           />
-          <div id="ds-validation">
-            <FieldError v-if="invalid" class="motion-enter"
-              >Enter an amount greater than zero.</FieldError
-            >
-            <FieldDescription v-else>Valid amount</FieldDescription>
-          </div>
+          <FieldFeedback
+            id="ds-validation"
+            :error="invalid ? 'Enter an amount greater than zero.' : ''"
+            hint="Valid amount"
+          />
         </Field>
       </FieldGroup>
+      <DesignSystemRatePreview :amount="amount" :currency="currency" :date="selectedDate" />
     </section>
 
     <!-- Overlays -->
@@ -240,6 +251,7 @@ const rows = [
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
+              <StatusIcon kind="danger" class="size-8 text-destructive" />
               <DialogTitle>Delete this record?</DialogTitle>
               <DialogDescription>
                 This removes the record and its attachments. It cannot be undone.
@@ -259,7 +271,7 @@ const rows = [
         <Button
           variant="outline"
           data-testid="toast-trigger"
-          @click="toast.success('Record saved', { description: 'Rate 2.7045 · 3,245.40 GEL' })"
+          @click="showSuccessToast('Record saved', 'Rate 2.7045 · 3,245.40 GEL')"
         >
           Show toast
         </Button>
@@ -281,10 +293,10 @@ const rows = [
           <TabsTrigger value="eur">EUR</TabsTrigger>
         </TabsList>
         <TabsContent value="usd" class="text-body-md pt-base">
-          3,200.00 USD across 2 records.
+          <AnimatedNumber value="3,200.00 USD across 2 records." />
         </TabsContent>
         <TabsContent value="eur" class="text-body-md pt-base">
-          850.00 EUR across 1 record.
+          <AnimatedNumber value="850.00 EUR across 1 record." />
         </TabsContent>
       </Tabs>
     </section>
@@ -296,15 +308,17 @@ const rows = [
         <Card>
           <CardHeader>
             <CardDescription>September 2026</CardDescription>
-            <CardTitle class="text-xl font-semibold font-heading">11,343.07</CardTitle>
+            <CardTitle class="text-xl font-semibold font-heading"><AnimatedNumber value="11,343.07" /></CardTitle>
           </CardHeader>
           <CardContent class="text-body-sm text-muted-foreground">Total in GEL</CardContent>
-          <CardFooter class="text-label-md text-muted-foreground">3 records</CardFooter>
+          <CardFooter class="text-label-md text-muted-foreground">
+            3 records
+          </CardFooter>
         </Card>
         <Card>
           <CardHeader>
             <CardDescription>Tax due at 1%</CardDescription>
-            <CardTitle class="text-xl font-semibold font-heading">113.43</CardTitle>
+            <CardTitle class="text-xl font-semibold font-heading"><AnimatedNumber value="113.43" /></CardTitle>
           </CardHeader>
           <CardContent class="text-body-sm text-muted-foreground">GEL only</CardContent>
         </Card>
@@ -362,6 +376,8 @@ const rows = [
       </div>
     </section>
 
+    <DesignSystemAnimatedIcons />
+
     <section aria-labelledby="s-loading" class="flex flex-col gap-base">
       <h2 id="s-loading" class="text-heading-md font-heading">Loading states</h2>
       <p class="text-body-sm text-muted-foreground">
@@ -370,6 +386,18 @@ const rows = [
       </p>
       <Card>
         <CardContent class="flex flex-col gap-base">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            aria-label="Loader placement"
+            :model-value="loader"
+            :disabled="!!request"
+            @update:model-value="chooseLoader"
+          >
+            <ToggleGroupItem v-for="(label, kind) in loaderTypes" :key="kind" :value="kind">
+              {{ label }}
+            </ToggleGroupItem>
+          </ToggleGroup>
           <div
             role="group"
             aria-label="Request examples"
@@ -381,9 +409,14 @@ const rows = [
               :key="id"
               :variant="id === 'retry' ? 'default' : 'outline'"
               :aria-disabled="unavailable(id)"
-              class="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+              class="aria-disabled:pointer-events-none"
+              :class="{ 'opacity-50': unavailable(id) && request !== id }"
               @click="runExample(id)"
             >
+              <template v-if="loader === 'button'">
+                <StatusIcon v-if="showLoader && request === id" kind="button" data-icon="inline-start" />
+                <Play v-else aria-hidden="true" data-icon="inline-start" />
+              </template>
               {{ example.label }}
             </Button>
           </div>
@@ -393,16 +426,20 @@ const rows = [
             :class="result === 'failure' ? 'text-destructive' : 'text-muted-foreground'"
           >
             <template v-if="showLoader">
-              <LoaderCircle aria-hidden="true" class="size-4 motion-safe:animate-spin" />
-              {{ request === 'retry' ? 'Retrying…' : 'Loading…' }}
+              <StatusIcon v-if="loader !== 'button'" :kind="loader" class="size-5" />
+              <template v-if="request === 'retry'">Retrying…</template>
+              <template v-else-if="loader === 'form'">Fetching rate…</template>
+              <template v-else-if="loader === 'button'">Saving…</template>
+              <template v-else>Loading…</template>
             </template>
             <template v-else-if="result === 'failure'">
               <CircleAlert aria-hidden="true" class="size-4" />
               Request failed. Try again.
             </template>
             <template v-else-if="result === 'success'">
-              <CircleCheck aria-hidden="true" class="text-success size-4" />
-              Request complete.
+              <StatusIcon kind="success" class="text-success size-5" />
+              <template v-if="loader === 'form'">1 USD = <AnimatedNumber value="2.7045" /> GEL</template>
+              <template v-else>Request complete.</template>
             </template>
           </p>
         </CardContent>

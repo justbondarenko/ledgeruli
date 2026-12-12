@@ -92,7 +92,7 @@ async function onRecordSaved(record: LedgerRecord) {
             <dt class="metric-label">{{ metric.label }}</dt>
             <dd data-testid="stat-card-value">
               <span class="metric-value">
-                <MoneyValue :amount="metric.value" :currency="metric.currency" compact />
+                <MoneyValue motion="enter" :amount="metric.value" :currency="metric.currency" compact />
               </span>
             </dd>
           </div>

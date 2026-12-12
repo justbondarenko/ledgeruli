@@ -11,9 +11,9 @@ defineProps<{ title: string; artwork: string; heading?: 'h1' | 'h3' }>()
       <img class="hero-art" :src="artwork" width="640" height="640" alt="" fetchpriority="high" />
       <div class="hero-content">
         <div class="hero-filing-period"><slot name="context" /></div>
-        <component :is="heading ?? 'h1'" class="hero-title" data-testid="filing-headline">{{
-          title
-        }}</component>
+        <component :is="heading ?? 'h1'" class="hero-title" data-testid="filing-headline">
+          <slot name="title">{{ title }}</slot>
+        </component>
         <div v-if="$slots.details" class="hero-details"><slot name="details" /></div>
         <div class="hero-actions"><slot name="actions" /></div>
       </div>

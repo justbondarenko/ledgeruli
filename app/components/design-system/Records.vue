@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Inbox, Plus, RotateCcw } from '@lucide/vue'
-import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { LedgerRecord } from '#shared/schemas/record'
 import { pageBounds } from '#shared/schemas/pagination'
 import { pageCount } from '#shared/utils/pagination'
@@ -68,6 +68,25 @@ const result = computed(() => {
     perPage: perPage.value,
   }
 })
+
+// Only the gallery simulates latency. Real lists supply their own pending state.
+const delay = ref('0')
+const pending = ref(false)
+const displayed = shallowRef(result.value)
+watch([result, delay], ([next, ms], _, onCleanup) => {
+  if (ms === '0') {
+    displayed.value = next
+    pending.value = false
+    return
+  }
+  pending.value = true
+  const timer = setTimeout(() => {
+    displayed.value = next
+    pending.value = false
+  }, Number(ms))
+  onCleanup(() => clearTimeout(timer))
+})
+
 function clearFilters() {
   query.value = ''
   period.value = '2026'
@@ -101,7 +120,7 @@ function save() {
   if (deleting.value) records.value = records.value.filter((item) => item.id !== selected.value?.id)
   else selected.value.notes = notes.value.trim()
   confirming.value = false
-  toast.success(deleting.value ? 'Sample removed' : 'Sample updated')
+  showSuccessToast(deleting.value ? 'Sample removed' : 'Sample updated')
 }
 </script>
 
@@ -135,42 +154,63 @@ function save() {
         <Button size="sm" @click="add"><Plus data-icon="inline-start" />Add sample</Button>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-md">
+    <div class="flex flex-wrap items-center gap-sm">
+      <span class="text-body-sm text-muted-foreground">Sample response</span>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        aria-label="Sample response"
+        :model-value="delay"
+        @update:model-value="
+          (value) => {
+            if (typeof value === 'string' && value) delay = value
+          }
+        "
+      >
+        <ToggleGroupItem value="0">Instant</ToggleGroupItem>
+        <ToggleGroupItem value="80">80 ms</ToggleGroupItem>
+        <ToggleGroupItem value="1200">1.2 s</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+    <div class="filter-bar">
       <SearchInput v-model="query" placeholder="Search sample notes" />
       <LedgerMonthFilter v-model="period" />
     </div>
-    <template v-if="result.items.length">
-      <LedgerTable
-        v-if="layout !== 'Cards'"
-        :class="{ 'hidden md:block': layout === 'Auto' }"
-        :records="result.items"
-        @view="open($event, 'view')"
-        @edit="open($event, 'edit')"
-        @delete="open($event, 'delete')"
-      />
-      <LedgerCardList
-        v-if="layout !== 'Table'"
-        :class="{ 'md:hidden': layout === 'Auto' }"
-        :records="result.items"
-        @view="open($event, 'view')"
-        @edit="open($event, 'edit')"
-        @delete="open($event, 'delete')"
-      />
-      <DataPagination
-        :result="result"
-        label="records"
-        @update:page="page = $event"
-        @update:per-page="perPage = $event"
-      />
-    </template>
-    <EmptyState
-      v-else
-      :icon="Inbox"
-      title="No sample records"
-      description="Change the filters or restore the original list."
-    >
-      <Button variant="outline" @click="reset">Restore samples</Button>
-    </EmptyState>
+    <FilterResults :pending="pending" :has-results="displayed.items.length > 0" label="records">
+      <template v-if="displayed.items.length">
+        <LedgerTable
+          v-if="layout !== 'Cards'"
+          :class="{ 'hidden md:block': layout === 'Auto' }"
+          :records="displayed.items"
+          @view="open($event, 'view')"
+          @edit="open($event, 'edit')"
+          @delete="open($event, 'delete')"
+        />
+        <LedgerCardList
+          v-if="layout !== 'Table'"
+          :class="{ 'md:hidden': layout === 'Auto' }"
+          :records="displayed.items"
+          @view="open($event, 'view')"
+          @edit="open($event, 'edit')"
+          @delete="open($event, 'delete')"
+        />
+      </template>
+      <EmptyState
+        v-else
+        :icon="Inbox"
+        title="No sample records"
+        description="Change the filters or restore the original list."
+      >
+        <Button variant="outline" @click="reset">Restore samples</Button>
+      </EmptyState>
+    </FilterResults>
+    <DataPagination
+      v-if="displayed.items.length"
+      :result="displayed"
+      label="records"
+      @update:page="page = $event"
+      @update:per-page="perPage = $event"
+    />
     <RecordViewDialog
       v-model:open="viewing"
       :record="selected"
@@ -180,6 +220,7 @@ function save() {
     <Dialog v-model:open="confirming">
       <DialogContent>
         <DialogHeader>
+          <StatusIcon v-if="deleting" kind="danger" class="size-8 text-destructive" />
           <DialogTitle>{{ deleting ? 'Delete sample?' : 'Edit sample' }}</DialogTitle>
           <DialogDescription>Only the sample list will change.</DialogDescription>
         </DialogHeader>
