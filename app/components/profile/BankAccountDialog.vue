@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { BankAccount } from '#shared/schemas/profile'
 import { bankAccountInputSchema } from '#shared/schemas/profile'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -75,10 +75,10 @@ async function save() {
         method: 'PATCH',
         body: parsed.data,
       })
-      toast.success('Bank account updated.')
+      showSuccessToast('Bank account updated.')
     } else {
       await $fetch('/api/bank-accounts', { method: 'POST', body: parsed.data })
-      toast.success('Bank account added.')
+      showSuccessToast('Bank account added.')
     }
     emit('saved')
     emit('update:open', false)
@@ -123,17 +123,20 @@ async function save() {
         </FieldGroup>
 
         <DialogFooter class="gap-sm sm:gap-0">
-          <Button
-            type="button"
+          <ActionButton
+            action="cancel"
+            label="Cancel"
             variant="outline"
             :disabled="saving"
             @click="emit('update:open', false)"
-          >
-            Cancel
-          </Button>
-          <Button type="submit" :disabled="saving" data-testid="bank-account-save">
-            {{ saving ? 'Saving…' : 'Save' }}
-          </Button>
+          />
+          <ActionButton
+            type="submit"
+            label="Save"
+            :loading="saving"
+            pending-label="Saving…"
+            data-testid="bank-account-save"
+          />
         </DialogFooter>
       </form>
     </DialogContent>

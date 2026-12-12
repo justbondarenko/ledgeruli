@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Switch } from '@/components/ui/switch'
@@ -27,6 +26,7 @@ const reminders = [
 
 const useLedgerData = ref(false)
 const sending = ref<number | null>(null)
+const sent = reactive({ 5: 0, 10: 0, 14: 0 })
 const feedback = ref('')
 const failed = ref(false)
 
@@ -39,6 +39,7 @@ async function sendReminder(reminder: (typeof reminders)[number]) {
       method: 'POST',
       body: { day: reminder.day, useLedgerData: useLedgerData.value },
     })
+    sent[reminder.day]++
     feedback.value = `${reminder.label} sent to Telegram. Check your bot chat.`
   } catch (error: unknown) {
     const failure = error as { data?: { data?: { error?: { message?: string } } } }
@@ -80,20 +81,23 @@ async function sendReminder(reminder: (typeof reminders)[number]) {
           </Field>
         </FieldGroup>
         <div class="flex flex-wrap gap-sm">
-          <Button
+          <ActionButton
             v-for="reminder in reminders"
             :key="reminder.day"
-            type="button"
+            action="send"
+            :label="reminder.label"
+            :completed="sent[reminder.day]"
+            :loading="sending === reminder.day"
+            pending-label="Sending…"
             variant="outline"
             :disabled="sending !== null"
             @click="sendReminder(reminder)"
-          >
-            {{ sending === reminder.day ? 'Sending…' : reminder.label }}
-          </Button>
+          />
         </div>
         <p
           v-if="feedback"
           role="status"
+          class="flex items-center gap-sm"
           :class="failed ? 'text-destructive' : 'text-muted-foreground'"
         >
           {{ feedback }}

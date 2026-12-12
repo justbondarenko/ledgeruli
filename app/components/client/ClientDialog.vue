@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Client } from '#shared/schemas/client'
 import { clientInputSchema } from '#shared/schemas/client'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -85,7 +85,7 @@ async function save() {
         })
       : await $fetch<Client>('/api/clients', { method: 'POST', body: parsed.data })
 
-    toast.success(props.client ? 'Client updated.' : 'Client added.')
+    showSuccessToast(props.client ? 'Client updated.' : 'Client added.')
     emit('saved', client)
     emit('update:open', false)
   } catch {
@@ -133,17 +133,20 @@ async function save() {
         </div>
 
         <DialogFooter class="gap-sm sm:gap-0">
-          <Button
-            type="button"
+          <ActionButton
+            action="cancel"
+            label="Cancel"
             variant="outline"
             :disabled="saving"
             @click="emit('update:open', false)"
-          >
-            Cancel
-          </Button>
-          <Button type="submit" :disabled="saving" data-testid="client-save">
-            {{ saving ? 'Saving…' : 'Save' }}
-          </Button>
+          />
+          <ActionButton
+            type="submit"
+            label="Save"
+            :loading="saving"
+            pending-label="Saving…"
+            data-testid="client-save"
+          />
         </DialogFooter>
       </form>
     </DialogContent>

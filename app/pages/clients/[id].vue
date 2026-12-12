@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRowChange } from '@/lib/rowChange'
 import { ArrowLeft, FileText, Pencil, Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { Client } from '#shared/schemas/client'
@@ -189,32 +190,35 @@ const totals = computed(() => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow
-                v-for="invoice in invoices"
-                :key="invoice.id"
-                class="cursor-pointer transition-colors hover:bg-muted/50"
-                data-testid="client-invoice-row"
-                @click="navigateTo(`/invoices/${invoice.id}`)"
-              >
-                <TableCell class="tabular-nums font-medium">
-                  <NuxtLink
-                    :to="`/invoices/${invoice.id}`"
-                    class="underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-                    data-testid="client-invoice-link"
-                    @click.stop
-                  >
-                    {{ invoice.number ?? '—' }}
-                  </NuxtLink>
-                </TableCell>
-                <TableCell class="whitespace-nowrap">{{ formatDate(invoice.issueDate) }}</TableCell>
-                <TableCell class="whitespace-nowrap">{{ formatDate(invoice.dueDate) }}</TableCell>
-                <TableCell class="text-right tabular-nums font-semibold">
-                  <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
-                </TableCell>
-                <TableCell class="text-center">
-                  <InvoiceStatusBadge :invoice="invoice" />
-                </TableCell>
-              </TableRow>
+              <MotionRows>
+                <TableRow
+                  v-for="invoice in invoices"
+                  v-row-change="JSON.stringify(invoice)"
+                  :key="invoice.id"
+                  class="cursor-pointer transition-colors hover:bg-muted/50"
+                  data-testid="client-invoice-row"
+                  @click="navigateTo(`/invoices/${invoice.id}`)"
+                >
+                  <TableCell class="tabular-nums font-medium">
+                    <NuxtLink
+                      :to="`/invoices/${invoice.id}`"
+                      class="underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
+                      data-testid="client-invoice-link"
+                      @click.stop
+                    >
+                      {{ invoice.number ?? '—' }}
+                    </NuxtLink>
+                  </TableCell>
+                  <TableCell class="whitespace-nowrap">{{ formatDate(invoice.issueDate) }}</TableCell>
+                  <TableCell class="whitespace-nowrap">{{ formatDate(invoice.dueDate) }}</TableCell>
+                  <TableCell class="text-right tabular-nums font-semibold">
+                    <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
+                  </TableCell>
+                  <TableCell class="text-center">
+                    <InvoiceStatusBadge :invoice="invoice" />
+                  </TableCell>
+                </TableRow>
+              </MotionRows>
             </TableBody>
           </Table>
         </div>
@@ -224,31 +228,34 @@ const totals = computed(() => {
           class="flex flex-col gap-sm md:hidden"
           data-testid="client-invoice-cards"
         >
-          <Card
-            v-for="invoice in invoices"
-            :key="invoice.id"
-            class="cursor-pointer border border-border shadow-none transition-colors hover:border-foreground/30"
-            data-testid="client-invoice-card"
-            @click="navigateTo(`/invoices/${invoice.id}`)"
-          >
-            <CardHeader>
-              <div class="flex items-start justify-between gap-sm">
-                <div class="flex min-w-0 flex-col gap-xs">
-                  <span class="tabular-nums font-medium">{{ invoice.number ?? 'Draft' }}</span>
-                  <span class="text-body-sm text-muted-foreground">
-                    Pay until {{ formatDate(invoice.dueDate) }}
-                  </span>
+          <MotionRows>
+            <Card
+              v-for="invoice in invoices"
+              v-row-change="JSON.stringify(invoice)"
+              :key="invoice.id"
+              class="cursor-pointer border border-border shadow-none transition-colors hover:border-foreground/30"
+              data-testid="client-invoice-card"
+              @click="navigateTo(`/invoices/${invoice.id}`)"
+            >
+              <CardHeader>
+                <div class="flex items-start justify-between gap-sm">
+                  <div class="flex min-w-0 flex-col gap-xs">
+                    <span class="tabular-nums font-medium">{{ invoice.number ?? 'Draft' }}</span>
+                    <span class="text-body-sm text-muted-foreground">
+                      Pay until {{ formatDate(invoice.dueDate) }}
+                    </span>
+                  </div>
+                  <InvoiceStatusBadge :invoice="invoice" />
                 </div>
-                <InvoiceStatusBadge :invoice="invoice" />
-              </div>
-            </CardHeader>
-            <CardContent class="flex items-center justify-between text-body-sm">
-              <span class="text-muted-foreground">Total</span>
-              <span class="tabular-nums font-semibold text-foreground">
-                <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
-              </span>
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent class="flex items-center justify-between text-body-sm">
+                <span class="text-muted-foreground">Total</span>
+                <span class="tabular-nums font-semibold text-foreground">
+                  <MoneyValue :amount="invoice.total" :currency="invoice.currency" />
+                </span>
+              </CardContent>
+            </Card>
+          </MotionRows>
         </div>
       </div>
     </div>

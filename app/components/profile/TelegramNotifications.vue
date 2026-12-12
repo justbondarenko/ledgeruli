@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ClipboardPaste, Eye, EyeOff, Save, Unplug } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import {
   REMINDER_DAYS,
   telegramConnectionSchema,
@@ -8,7 +9,6 @@ import {
   type TelegramConnectionStatus,
 } from '#shared/schemas/telegram'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
@@ -100,7 +100,7 @@ async function save() {
       body: parsed.data,
     })
     botToken.value = ''
-    toast.success('Telegram connection saved.')
+    showSuccessToast('Telegram connection saved.')
   } catch {
     toast.error('The Telegram connection could not be saved.')
   } finally {
@@ -118,13 +118,15 @@ async function disconnect() {
     botToken.value = ''
     errors.value = {}
     useLedgerData.value = false
-    toast.success('Telegram reminders turned off.')
+    showSuccessToast('Telegram reminders turned off.')
   } catch {
     toast.error('The Telegram connection could not be removed.')
   } finally {
     operation.value = null
   }
 }
+
+const sent = reactive<Record<ReminderDay, number>>({ 5: 0, 10: 0, 14: 0 })
 
 async function sendTest(day: ReminderDay) {
   if (!canTest.value) return
@@ -134,7 +136,8 @@ async function sendTest(day: ReminderDay) {
       method: 'POST',
       body: { day, useLedgerData: useLedgerData.value },
     })
-    toast.success(`${day}th reminder sent. Check your Telegram chat.`)
+    sent[day]++
+    toast(`${day}th reminder sent. Check your Telegram chat.`)
   } catch (error) {
     const failure = error as { data?: { data?: { error?: { message?: string } } } }
     toast.error(failure.data?.data?.error?.message ?? 'The test reminder could not be sent.')
@@ -168,9 +171,7 @@ async function sendTest(day: ReminderDay) {
           <p role="alert" class="text-destructive">The Telegram connection could not be loaded.</p>
           <RetryButton :pending="status === 'pending'" @retry="refresh()" />
         </div>
-        <p v-else-if="!connection" role="status" class="text-muted-foreground">
-          Loading Telegram settings…
-        </p>
+        <LoadingSection v-else-if="!connection" path="/telegram" section label="Loading Telegram settings…" />
         <form v-else class="flex flex-col gap-base" autocomplete="off" @submit.prevent="save">
           <FieldGroup>
             <Field :data-invalid="Boolean(errors.botToken)">
@@ -271,20 +272,24 @@ async function sendTest(day: ReminderDay) {
             </Field>
           </FieldGroup>
           <div class="flex flex-wrap justify-end gap-sm">
-            <Button
+            <ActionButton
               v-if="connected"
-              type="button"
+              :icon="Unplug"
+              label="Disconnect"
+              :loading="operation === 'disconnect'"
+              pending-label="Disconnecting…"
               variant="destructive"
               :disabled="busy"
               @click="disconnect"
-            >
-              <Unplug data-icon="inline-start" aria-hidden="true" />
-              {{ operation === 'disconnect' ? 'Disconnecting…' : 'Disconnect' }}
-            </Button>
-            <Button type="submit" :disabled="busy || (connected && !hasUnsavedChanges)">
-              <Save data-icon="inline-start" aria-hidden="true" />
-              {{ operation === 'save' ? 'Saving…' : 'Save connection' }}
-            </Button>
+            />
+            <ActionButton
+              type="submit"
+              :icon="Save"
+              label="Save connection"
+              :loading="operation === 'save'"
+              pending-label="Saving…"
+              :disabled="busy || (connected && !hasUnsavedChanges)"
+            />
           </div>
         </form>
       </CardContent>
@@ -309,17 +314,19 @@ async function sendTest(day: ReminderDay) {
               <span class="font-medium">{{ reminderLabels[day] }}</span>
               <span class="text-sm text-muted-foreground">{{ day }}th of each month</span>
             </div>
-            <Button
-              type="button"
+            <ActionButton
+              action="send"
+              label="Send test"
+              :completed="sent[day]"
+              :loading="operation === day"
+              pending-label="Sending…"
               variant="outline"
               size="sm"
               class="shrink-0"
               :aria-label="`Send test for the ${day}th`"
               :disabled="!canTest"
               @click="sendTest(day)"
-            >
-              {{ operation === day ? 'Sending…' : 'Send test' }}
-            </Button>
+            />
           </li>
         </ul>
         <Field orientation="horizontal">

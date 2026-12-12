@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { Landmark, MoreHorizontal, Pencil, Plus, Star, Trash2 } from '@lucide/vue'
+import { vSegment } from '@/lib/segment'
+import { vRowChange } from '@/lib/rowChange'
+import { Landmark, Pencil, Plus, Star, Trash2 } from '@lucide/vue'
 import { computed, reactive, ref } from 'vue'
 import { toast } from 'vue-sonner'
+import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
 import type { BankAccount, Profile } from '#shared/schemas/profile'
 import { profileInputSchema } from '#shared/schemas/profile'
 import EmptyState from '@/components/EmptyState.vue'
@@ -15,19 +18,18 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 useHead({ title: 'Settings' })
+const notificationsOpened = ref(false)
 
 const FIELDS = [
   { key: 'legalName', label: 'Legal name', required: true },
@@ -78,7 +80,7 @@ async function saveProfile() {
   saving.value = true
   try {
     profile.value = await $fetch<Profile>('/api/profile', { method: 'PUT', body: parsed.data })
-    toast.success('Business details saved.')
+    showSuccessToast('Business details saved.')
   } catch {
     toast.error('The business details could not be saved.')
   } finally {
@@ -101,25 +103,31 @@ function openDialog(account: BankAccount | null) {
   dialogOpen.value = true
 }
 
+const updatingAccounts = reactive(new Set<string>())
 async function makeDefault(account: BankAccount) {
+  updatingAccounts.add(account.id)
   try {
     await $fetch(`/api/bank-accounts/${account.id}`, {
       method: 'PATCH',
       body: { isDefault: true },
     })
     await refreshAccounts()
-    toast.success(`${account.label} is now the default.`)
+    showSuccessToast(`${account.label} is now the default.`)
   } catch {
     toast.error('The default could not be changed.')
+  } finally {
+    updatingAccounts.delete(account.id)
   }
 }
 
+const confirmingDelete = ref(false)
 async function confirmDelete() {
   if (!deleting.value) return
+  confirmingDelete.value = true
   try {
     await $fetch(`/api/bank-accounts/${deleting.value.id}`, { method: 'DELETE' })
     await refreshAccounts()
-    toast.success('Bank account deleted.')
+    showDeleteToast('Bank account deleted.')
     deleting.value = null
   } catch (error) {
     // The server refuses to remove the last account — an invoice needs somewhere
@@ -128,16 +136,23 @@ async function confirmDelete() {
     const payload = error as { data?: { data?: { error?: { message?: string } } } }
     toast.error(payload.data?.data?.error?.message ?? 'The bank account could not be deleted.')
     deleting.value = null
+  } finally {
+    confirmingDelete.value = false
   }
 }
 </script>
 
 <template>
   <div class="flex w-full flex-col gap-lg">
-    <Tabs default-value="profile" class="flex-col gap-lg">
+    <Tabs
+      default-value="profile"
+      :unmount-on-hide="false"
+      class="flex-col gap-lg"
+      @update:model-value="(value) => { if (value === 'notifications') notificationsOpened = true }"
+    >
       <header data-slot="page-header" class="page-heading">
         <h1 class="sr-only">Settings</h1>
-        <TabsList aria-label="Settings sections">
+        <TabsList v-segment aria-label="Settings sections">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
         </TabsList>
@@ -176,9 +191,13 @@ async function confirmDelete() {
                 </div>
 
                 <div class="flex justify-end">
-                  <Button type="submit" :disabled="saving" data-testid="profile-save">
-                    {{ saving ? 'Saving…' : 'Save details' }}
-                  </Button>
+                  <ActionButton
+                    type="submit"
+                    label="Save details"
+                    :loading="saving"
+                    pending-label="Saving…"
+                    data-testid="profile-save"
+                  />
                 </div>
               </form>
             </CardContent>
@@ -216,65 +235,63 @@ async function confirmDelete() {
                 </Button>
               </EmptyState>
 
-              <div
-                v-for="account in accounts"
-                :key="account.id"
-                class="bank-account flex items-start justify-between gap-base rounded-lg bg-muted p-base"
-                data-testid="bank-account-row"
-              >
-                <div class="flex flex-col gap-xs">
-                  <div class="flex items-center gap-sm">
-                    <span class="font-medium">{{ account.label }}</span>
-                    <span
-                      v-if="account.isDefault"
-                      class="rounded-full bg-muted px-2 py-0.5 font-sans text-xs font-medium text-muted-foreground"
-                      data-testid="default-badge"
-                    >
-                      Default
+              <MotionRows>
+                <div
+                  v-for="account in accounts"
+                  v-row-change="JSON.stringify(account)"
+                  :key="account.id"
+                  class="bank-account flex items-start justify-between gap-base rounded-lg bg-muted p-base"
+                  data-testid="bank-account-row"
+                >
+                  <div class="flex flex-col gap-xs">
+                    <div class="flex items-center gap-sm">
+                      <span class="font-medium">{{ account.label }}</span>
+                      <span
+                        v-if="account.isDefault"
+                        class="rounded-full bg-muted px-2 py-0.5 font-sans text-xs font-medium text-muted-foreground"
+                        data-testid="default-badge"
+                      >
+                        Default
+                      </span>
+                    </div>
+                    <span class="text-body-sm text-muted-foreground">
+                      {{ account.beneficiary }} · {{ account.bankName }}
+                    </span>
+                    <span class="tabular-nums text-body-sm text-muted-foreground">
+                      {{ account.iban }} · {{ account.swift }}
                     </span>
                   </div>
-                  <span class="text-body-sm text-muted-foreground">
-                    {{ account.beneficiary }} · {{ account.bankName }}
-                  </span>
-                  <span class="tabular-nums text-body-sm text-muted-foreground">
-                    {{ account.iban }} · {{ account.swift }}
-                  </span>
-                </div>
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger as-child>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      :aria-label="`Actions for ${account.label}`"
+                  <DropdownMenu>
+                    <ActionMenuTrigger
+                      :label="`Actions for ${account.label}`"
+                      :pending="updatingAccounts.has(account.id)"
+                      :pending-label="`Setting ${account.label} as default…`"
                       :data-testid="`bank-actions-${account.label}`"
-                    >
-                      <MoreHorizontal class="size-4" />
-                      <span class="sr-only">Actions for {{ account.label }}</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem @click="openDialog(account)">
-                      <Pencil class="size-4" />
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem v-if="!account.isDefault" @click="makeDefault(account)">
-                      <Star class="size-4" />
-                      Make default
-                    </DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" @click="deleting = account">
-                      <Trash2 class="size-4" />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+                    />
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem @click="openDialog(account)">
+                        <Pencil class="size-4" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem v-if="!account.isDefault" @click="makeDefault(account)">
+                        <Star class="size-4" />
+                        Make default
+                      </DropdownMenuItem>
+                      <DropdownMenuItem variant="destructive" @click="deleting = account">
+                        <Trash2 class="size-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </MotionRows>
             </CardContent>
           </Card>
         </div>
       </TabsContent>
       <TabsContent value="notifications">
-        <TelegramNotifications />
+        <TelegramNotifications v-if="notificationsOpened" />
       </TabsContent>
     </Tabs>
 
@@ -283,22 +300,29 @@ async function confirmDelete() {
     <Dialog :open="Boolean(deleting)" @update:open="(value) => !value && (deleting = null)">
       <DialogContent class="sm:max-w-[425px]" data-testid="delete-bank-account-dialog">
         <DialogHeader>
-          <DialogTitle>Delete bank account</DialogTitle>
+          <DangerTitle :pending="confirmingDelete">Delete bank account</DangerTitle>
           <DialogDescription>
             Delete {{ deleteAccountLabel }}? Invoices already issued keep the details they were
             issued with.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter class="gap-sm sm:gap-0">
-          <Button type="button" variant="outline" @click="deleting = null">Cancel</Button>
-          <Button
-            type="button"
+          <ActionButton
+            action="cancel"
+            label="Cancel"
+            variant="outline"
+            :disabled="confirmingDelete"
+            @click="deleting = null"
+          />
+          <ActionButton
             variant="destructive"
+            action="delete"
+            label="Delete"
+            :loading="confirmingDelete"
+            pending-label="Deleting…"
             data-testid="confirm-delete-bank-account"
             @click="confirmDelete"
-          >
-            Delete
-          </Button>
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
