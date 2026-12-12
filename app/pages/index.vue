@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRowChange } from '@/lib/rowChange'
 import { CalendarDays, Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import DeclarationBanner from '@/components/DeclarationBanner.vue'
@@ -69,7 +70,7 @@ async function onRecordSaved(record: LedgerRecord) {
           <RetryButton inline label="Try again" :pending="status === 'pending'" @retry="refresh()" />
         </div>
         <div
-          v-else-if="status === 'pending'"
+          v-else-if="status === 'pending' && !data"
           class="snapshot-grid"
           role="status"
           aria-label="Loading monthly totals"
@@ -78,6 +79,7 @@ async function onRecordSaved(record: LedgerRecord) {
           <Skeleton
             v-for="i in 3"
             :key="i"
+            aria-hidden="true"
             class="snapshot-skeleton"
             :class="{ 'snapshot-currency': i === 1 }"
           />
@@ -109,32 +111,38 @@ async function onRecordSaved(record: LedgerRecord) {
           </Button>
         </div>
         <ol v-if="recent.length" class="divide-y divide-border">
-          <li v-for="record in recent" :key="record.id">
-            <NuxtLink
-              :to="{ path: '/ledger', query: { month, record: record.id } }"
-              class="group flex items-center justify-between gap-base rounded-sm py-md"
+          <MotionRows>
+            <li
+              v-for="record in recent"
+              :key="record.id"
+              v-row-change="JSON.stringify([record.notes, record.amount, record.updatedAt])"
             >
-              <div class="min-w-0">
-                <p
-                  class="truncate font-medium underline-offset-4 group-hover:underline"
-                  :title="record.invoiceNumber || record.notes || undefined"
-                >
-                  {{ record.invoiceNumber || record.notes || 'Income record' }}
-                </p>
-                <time :datetime="record.date" class="text-label-md text-muted-foreground">{{
-                  formatCalendarDate(record.date)
-                }}</time>
-              </div>
-              <div class="text-end tabular-nums">
-                <p class="font-semibold">
-                  <MoneyValue :amount="record.gelAmount" currency="GEL" compact />
-                </p>
-                <p class="text-label-md text-muted-foreground">
-                  <MoneyValue :amount="record.amount" :currency="record.currency" compact />
-                </p>
-              </div>
-            </NuxtLink>
-          </li>
+              <NuxtLink
+                :to="{ path: '/ledger', query: { month, record: record.id } }"
+                class="group flex items-center justify-between gap-base rounded-sm py-md"
+              >
+                <div class="min-w-0">
+                  <p
+                    class="truncate font-medium underline-offset-4 group-hover:underline"
+                    :title="record.invoiceNumber || record.notes || undefined"
+                  >
+                    {{ record.invoiceNumber || record.notes || 'Income record' }}
+                  </p>
+                  <time :datetime="record.date" class="text-label-md text-muted-foreground">{{
+                    formatCalendarDate(record.date)
+                  }}</time>
+                </div>
+                <div class="text-end tabular-nums">
+                  <p class="font-semibold">
+                    <MoneyValue :amount="record.gelAmount" currency="GEL" compact />
+                  </p>
+                  <p class="text-label-md text-muted-foreground">
+                    <MoneyValue :amount="record.amount" :currency="record.currency" compact />
+                  </p>
+                </div>
+              </NuxtLink>
+            </li>
+          </MotionRows>
         </ol>
         <p
           v-else-if="status === 'success'"

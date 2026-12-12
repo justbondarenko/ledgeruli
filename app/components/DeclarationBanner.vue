@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue'
+import { toast } from 'vue-sonner'
 import { computed, ref } from 'vue'
 import FinancialHero from '@/components/FinancialHero.vue'
 import MoneyValue from '@/components/MoneyValue.vue'
 import { Button } from '@/components/ui/button'
+import { showSuccessToast } from '@/lib/statusToast'
 import { useCopy } from '@/composables/useCopy'
 import type { MonthlyReport } from '#shared/schemas/report'
 import { formatAmount } from '#shared/utils/currency'
@@ -49,6 +50,7 @@ async function setFiled() {
   try {
     await $fetch(`/api/filings/${current.period}`, { method: 'PUT' })
     await filings.refresh()
+    showSuccessToast(`${formatPeriod(current.period)} marked as filed.`)
   } finally {
     saving.value = false
   }
@@ -80,17 +82,15 @@ async function setFiled() {
         <strong class="font-semibold tabular-nums" data-testid="declaration-amount">
           <MoneyValue motion="enter" :amount="taxDue" currency="GEL" />
         </strong>
-        <Button
+        <CopyButton
           variant="ghost"
           size="icon-sm"
-          :aria-label="copied ? 'Copied' : 'Copy declaration tax'"
-          :title="copied ? 'Copied' : 'Copy declaration tax'"
+          label="Copy declaration tax"
           data-testid="declaration-copy"
-          @click="copy(formatAmount(taxDue).replace(/,/g, ''))"
-        >
-          <Check v-if="copied" aria-hidden="true" />
-          <Copy v-else aria-hidden="true" />
-        </Button>
+          @click="copy(formatAmount(taxDue).replace(/,/g, '')).catch(() => toast.error('Could not copy the tax amount.'))"
+          icon-only
+          :copied="copied"
+        />
       </div>
     </template>
 
@@ -101,16 +101,16 @@ async function setFiled() {
             {{ status.severity === 'muted' ? 'Review declaration' : 'Prepare declaration' }}
           </NuxtLink>
         </Button>
-        <Button
+        <ActionButton
           v-if="status.severity !== 'muted'"
           variant="outline"
           size="lg"
-          :disabled="saving"
+          label="Mark as filed"
+          :loading="saving"
+          pending-label="Marking…"
           data-testid="declaration-mark"
           @click="setFiled"
-        >
-          Mark as filed
-        </Button>
+        />
         <NuxtLink
           :to="{ path: '/ledger', query: { month: status.period } }"
           data-testid="declaration-view"

@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import { vRowChange } from '@/lib/rowChange'
 import { ClipboardCheck, FileCheck2 } from '@lucide/vue'
 import { computed } from 'vue'
 import { formatDate, formatPeriod } from '#shared/utils/dates'
 import EmptyState from '@/components/EmptyState.vue'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -47,14 +47,13 @@ const filingContext = computed(() => {
       @retry="refresh()"
     />
 
-    <div
-      v-else-if="status === 'pending'"
-      class="flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4"
+    <LoadingSection
+      v-else-if="status === 'pending' && !data"
+      section
+      path="/declarations"
+      label="Loading declarations…"
       data-testid="declarations-loading"
-    >
-      <Skeleton class="h-10 w-full rounded-md" />
-      <Skeleton v-for="row in 3" :key="row" class="h-12 w-full rounded-md" />
-    </div>
+    />
 
     <EmptyState
       v-else-if="filings.length === 0"
@@ -78,21 +77,28 @@ const filingContext = computed(() => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="filing in filings" :key="filing.period" data-testid="declaration-row">
-            <TableCell data-label="Period" class="font-medium">{{
-              formatPeriod(filing.period)
-            }}</TableCell>
-            <TableCell data-label="Submitted" class="text-muted-foreground">{{
-              formatDate(filing.filedAt)
-            }}</TableCell>
-            <TableCell data-label="Ledger" class="text-right">
-              <Button as-child variant="ghost" size="sm">
-                <NuxtLink :to="{ path: '/ledger', query: { month: filing.period } }">
-                  View records
-                </NuxtLink>
-              </Button>
-            </TableCell>
-          </TableRow>
+          <MotionRows>
+            <TableRow
+              v-for="filing in filings"
+              :key="filing.period"
+              v-row-change="filing.filedAt"
+              data-testid="declaration-row"
+            >
+              <TableCell data-label="Period" class="font-medium">{{
+                formatPeriod(filing.period)
+              }}</TableCell>
+              <TableCell data-label="Submitted" class="text-muted-foreground">{{
+                formatDate(filing.filedAt)
+              }}</TableCell>
+              <TableCell data-label="Ledger" class="text-right">
+                <Button as-child variant="ghost" size="sm">
+                  <NuxtLink :to="{ path: '/ledger', query: { month: filing.period } }">
+                    View records
+                  </NuxtLink>
+                </Button>
+              </TableCell>
+            </TableRow>
+          </MotionRows>
         </TableBody>
       </Table>
     </div>
