@@ -1,18 +1,27 @@
 <script setup lang="ts">
-import { Monitor, Moon, Sun } from '@lucide/vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const { orientation = 'horizontal' } = defineProps<{ orientation?: 'horizontal' | 'vertical' }>()
 const { store: appearance } = useAppearance()
 const options = [
-  { value: 'auto', label: 'System', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'auto', label: 'System', icon: 'computer' },
+  { value: 'light', label: 'Light', icon: 'sunny' },
+  { value: 'dark', label: 'Dark', icon: 'moon-simple' },
 ] as const
+
+// The preference is shared. Only the toggle that received the interaction draws.
+const drawing = ref<(typeof options)[number]['value']>()
+const reduced = usePreferredReducedMotion()
+watch([appearance, reduced], () => {
+  drawing.value = undefined
+}, { flush: 'sync' })
 
 function selectAppearance(value: unknown) {
   const option = options.find((item) => item.value === value)
-  if (option) appearance.value = option.value
+  if (!option || appearance.value === option.value) return
+  appearance.value = option.value
+  if (reduced.value !== 'reduce') drawing.value = option.value
 }
 </script>
 
@@ -35,7 +44,7 @@ function selectAppearance(value: unknown) {
       :aria-label="option.label"
       :style="{ '--choice': index }"
     >
-      <component :is="option.icon" aria-hidden="true" />
+      <AppearanceIcon :name="option.icon" :draw="drawing === option.value" />
     </ToggleGroupItem>
   </ToggleGroup>
 </template>
