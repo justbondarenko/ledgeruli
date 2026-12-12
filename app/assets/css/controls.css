@@ -402,8 +402,9 @@
   [data-slot='select-content'],
   [data-slot='popover-content']
 ) {
+  --overlay-radius: 16px;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--overlay-radius);
   box-shadow: none;
 }
 /* Reka exposes data-state on the portalled surface, including item-aligned selects. */
@@ -416,13 +417,13 @@
   }
   to {
     opacity: 1;
-    clip-path: inset(0 round 16px);
+    clip-path: inset(0 round var(--overlay-radius));
     transform: translate(0, 0);
-    border-radius: 16px;
+    border-radius: var(--overlay-radius);
   }
 }
 @keyframes menu-exit {
-  from { opacity: 1; clip-path: inset(0 round 16px); transform: translate(0, 0); }
+  from { opacity: 1; clip-path: inset(0 round var(--overlay-radius)); transform: translate(0, 0); }
   to {
     opacity: 0;
     clip-path: var(--menu-window);
@@ -437,9 +438,9 @@
   [data-slot='popover-content']
 ) {
   animation: none;
-  --menu-window: inset(0 round 16px);
+  --menu-window: inset(0 round var(--overlay-radius));
   --menu-start: translate(0, 0);
-  --menu-radius: 16px;
+  --menu-radius: var(--overlay-radius);
   &[data-morph='true'] {
     --menu-window: inset(var(--anchor-inset) round var(--anchor-radius));
     --menu-start: translate(var(--anchor-x), var(--anchor-y));

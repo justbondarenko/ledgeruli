@@ -238,9 +238,15 @@
   text-underline-offset: 4px;
 }
 [data-slot='popover-content'].filing-calendar {
-  width: min(20rem, calc(100vw - 24px));
-  padding: 20px;
+  --calendar-padding: clamp(14px, 4vw, 20px);
+  --calendar-panel-radius: 8px;
+  --overlay-radius: calc(var(--calendar-panel-radius) + var(--calendar-padding) + 1px);
+  width: min(22rem, calc(100vw - 24px));
+  padding: var(--calendar-padding);
   gap: 16px;
+}
+.filing-calendar-panel {
+  border-radius: var(--calendar-panel-radius);
 }
 .mobile-brand,
 .bottom-nav {
