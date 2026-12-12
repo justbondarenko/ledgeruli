@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUpRight, CircleAlert, ShieldCheck, TriangleAlert } from '@lucide/vue'
+import { ArrowUpRight, CircleAlert, CircleCheck, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { useNumberMotion } from '@/lib/numberMotion'
 import { vRowChange } from '@/lib/rowChange'
@@ -32,6 +32,7 @@ const props = withDefaults(
   },
 )
 
+const inlinePercent = computed(() => props.featured && !props.compact)
 const fillPercent = computed(() => {
   const numeric = Number(props.threshold.percentUsed)
   if (Number.isNaN(numeric) || numeric <= 0) return 0
@@ -51,7 +52,7 @@ const statusMeta = computed(() => {
   if (props.threshold.severity === 'warning') {
     return { label: 'Getting close', icon: TriangleAlert }
   }
-  return { label: 'Under limit', icon: ShieldCheck }
+  return { label: 'Under limit', icon: CircleCheck }
 })
 
 const activeNote = computed(() => {
@@ -119,7 +120,12 @@ const resolvedWindow = computed(
           / <MoneyValue :amount="threshold.limitGel" currency="GEL" :compact="compact" />
         </span>
       </div>
-      <span v-row-change="String(threshold.percentUsed)" class="threshold-percent tabular-nums" data-testid="threshold-percent">
+      <span
+        v-if="!inlinePercent"
+        v-row-change="String(threshold.percentUsed)"
+        class="threshold-percent tabular-nums"
+        data-testid="threshold-percent"
+      >
         <AnimatedNumber :value="threshold.percentUsed" />%
       </span>
     </div>
@@ -127,9 +133,11 @@ const resolvedWindow = computed(
     <div
       ref="track"
       class="threshold-track"
+      :class="{ 'has-percent': inlinePercent }"
       role="progressbar"
       :aria-label="title"
       :aria-valuenow="ariaValueNow"
+      :aria-valuetext="`${threshold.percentUsed}%`"
       aria-valuemin="0"
       aria-valuemax="100"
     >
@@ -137,7 +145,16 @@ const resolvedWindow = computed(
         class="threshold-fill"
         :class="{ 'is-entering': supported && revealed, 'is-waiting': supported && !revealed }"
         :style="{ width: `${fillPercent}%` }"
-      />
+      >
+        <span
+          v-if="inlinePercent"
+          class="track-percent tabular-nums"
+          data-testid="threshold-percent"
+          aria-hidden="true"
+        >
+          <AnimatedNumber :value="threshold.percentUsed" />%
+        </span>
+      </div>
     </div>
 
     <div v-if="!summary" class="threshold-foot">
@@ -291,11 +308,46 @@ const resolvedWindow = computed(
   transform-origin: left center;
   transition: width var(--motion-number-update-duration) var(--ease-studio), background-color var(--motion-control);
 }
+.threshold-card.is-featured .threshold-track.has-percent {
+  height: 24px;
+  isolation: isolate;
+  background: rgb(0 0 0 / 22%);
+}
+.has-percent .threshold-fill {
+  position: relative;
+}
+/* Follow the fill edge, but always leave room for the label inside the track.
+   The digits stay dark on white and light on the unfilled portion. */
+.track-percent {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  min-width: max-content;
+  padding-inline: 10px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 24px;
+  color: white;
+  mix-blend-mode: difference;
+}
 @media screen and (prefers-reduced-motion: no-preference) {
   .threshold-fill.is-waiting { transform: scaleX(0); }
   .threshold-fill.is-entering {
     animation: reveal-fill var(--motion-number-enter-duration) var(--ease-studio);
   }
+  /* Animate width so the label moves with the edge without scaling the text. */
+  .has-percent .threshold-fill.is-waiting {
+    transform: none;
+    max-width: 0;
+  }
+  .has-percent .threshold-fill.is-entering {
+    animation-name: grow-track;
+  }
+}
+@keyframes grow-track {
+  from { width: 0; }
 }
 @keyframes reveal-fill {
   from { transform: scaleX(0); }
@@ -329,6 +381,15 @@ const resolvedWindow = computed(
   background: linear-gradient(115deg, #2e3399, #494fdf);
   color: #fff;
 }
+.threshold-card.is-featured:not(.is-compact) {
+  height: auto;
+  gap: 8px;
+  padding: 16px 20px;
+}
+/* Keep the progress tracks aligned when only one card has a warning. */
+.threshold-card.is-featured:not(.is-compact) .threshold-foot {
+  flex: 1;
+}
 .threshold-card.is-featured[data-severity='warning'] {
   background: linear-gradient(115deg, #7c3f00, #a85800);
 }
@@ -355,6 +416,8 @@ const resolvedWindow = computed(
   background: #fff;
 }
 .threshold-card.is-featured .threshold-note {
+  margin-top: 0;
+  padding: 8px 12px;
   background: rgb(0 0 0 / 20%);
   color: rgb(255 255 255 / 94%);
 }

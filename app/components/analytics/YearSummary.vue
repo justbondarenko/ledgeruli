@@ -10,20 +10,6 @@ defineProps<{ summary: Omit<AnalyticsResponse['yearSummary'], 'months'> }>()
     <h2 id="year-summary-heading" class="panel-heading">{{ summary.year }} totals</h2>
     <div class="summary-bento-grid" :class="{ 'with-eur': summary.hasEur }" data-testid="year-summary-grid">
       <StatCard
-        label="Income (GEL)"
-        :icon="Coins"
-        :value="summary.totalGel"
-        currency="GEL"
-        test-id="ytd-gel"
-      />
-      <StatCard
-        label="1% tax"
-        :icon="Landmark"
-        :value="summary.taxGel"
-        currency="GEL"
-        test-id="ytd-tax"
-      />
-      <StatCard
         label="Income (USD)"
         :icon="DollarSign"
         :value="summary.totalUsd"
@@ -37,6 +23,20 @@ defineProps<{ summary: Omit<AnalyticsResponse['yearSummary'], 'months'> }>()
         :value="summary.totalEur"
         currency="EUR"
         test-id="ytd-eur"
+      />
+      <StatCard
+        label="Income (GEL)"
+        :icon="Coins"
+        :value="summary.totalGel"
+        currency="GEL"
+        test-id="ytd-gel"
+      />
+      <StatCard
+        label="1% tax"
+        :icon="Landmark"
+        :value="summary.taxGel"
+        currency="GEL"
+        test-id="ytd-tax"
       />
       <StatCard
         label="Payments"

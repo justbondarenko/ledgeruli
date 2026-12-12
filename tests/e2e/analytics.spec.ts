@@ -136,6 +136,7 @@ test('navigates from Home to Analytics and inspects thresholds, annual totals an
   await expect(page.getByTestId('tax-reserve-card')).toHaveCount(0)
   const totals = page.getByTestId('year-summary-grid')
   await expect(totals.locator('article')).toHaveCount(4)
+  await expect(totals.locator('article').first()).toHaveAttribute('data-testid', 'ytd-usd')
   await expect(totals.getByTestId('ytd-tax')).toContainText('850.00')
   await expect(totals.getByTestId('ytd-eur')).toHaveCount(0)
   await expect(page.getByTestId('bar-2026-10')).toBeVisible()
