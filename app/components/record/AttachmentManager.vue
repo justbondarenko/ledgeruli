@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, Upload } from '@lucide/vue'
+import { Eye } from '@lucide/vue'
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
@@ -19,7 +19,6 @@ const emit = defineEmits<{
 
 const uploading = ref(false)
 const deletingId = ref<string | null>(null)
-const fileInput = ref<HTMLInputElement | null>(null)
 const previewAttachment = ref<Attachment | null>(null)
 const previewOpen = ref(false)
 
@@ -29,21 +28,17 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-async function handleUpload(e: Event) {
-  const target = e.target as HTMLInputElement
-  const files = Array.from(target.files ?? [])
-  if (files.length === 0) return
+async function handleUpload(files: File[]) {
+  if (uploading.value || !files.length) return
 
   if (props.attachments.length + files.length > 10) {
     toast.error('Cannot exceed 10 attachments per record.')
-    target.value = ''
     return
   }
 
   const oversized = files.find((f) => f.size > 10 * 1024 * 1024)
   if (oversized) {
     toast.error(`${oversized.name} exceeds the 10 MB limit.`)
-    target.value = ''
     return
   }
 
@@ -64,7 +59,6 @@ async function handleUpload(e: Event) {
     toast.error(msg || 'Failed to upload attachments.')
   } finally {
     uploading.value = false
-    target.value = ''
   }
 }
 
@@ -90,23 +84,13 @@ function openPreview(attachment: Attachment) {
 
 <template>
   <div class="flex flex-col gap-sm">
-    <div class="flex flex-wrap items-center justify-between gap-sm">
-      <span class="text-body-sm font-medium">Attachments ({{ attachments.length }}/10)</span>
-      <ActionButton
-        label="Upload file"
-        :icon="Upload"
-        variant="outline"
-        :loading="uploading"
-        pending-label="Uploading…"
-        :disabled="attachments.length >= 10"
-        @click="fileInput?.click()"
-      />
-      <input ref="fileInput" type="file" multiple class="hidden" @change="handleUpload" />
-    </div>
-
-    <div v-if="attachments.length === 0" class="text-body-sm text-muted-foreground italic py-1">
-      No attachments.
-    </div>
+    <span class="text-body-sm font-medium">Attachments</span>
+    <AttachmentDropzone
+      immediate
+      :count="attachments.length"
+      :uploading="uploading"
+      @files="handleUpload"
+    />
 
     <MotionRows tag="ul" class="divide-y divide-border border border-border rounded-md empty:hidden">
       <li

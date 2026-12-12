@@ -416,11 +416,13 @@ Reserve space for real content and avoid jumps on mobile.
 
 **Code finding** [inferred] Upload and delete spinners already exist. Images and PDFs can leave the preview area blank while loading.
 
-**Files** — `app/components/record/AttachmentManager.vue`, `app/components/record/AttachmentPreviewSheet.vue`, `app/components/record/Form.vue`.
+**Files** — `app/components/AttachmentDropzone.vue`, `app/components/record/AttachmentManager.vue`, `app/components/record/AttachmentPreviewSheet.vue`, `app/components/record/Form.vue`, `app/components/design-system/Files.vue`.
 
 - [x] S7.1 Animate the entrance and collapse of file rows when the displayed attachment list changes. Keep filenames, counts and neighboring controls aligned.
 - [x] S7.2 Use the button ring for pending uploads and removals. Keep one indicator per operation.
 - [x] S7.3 Reserve space for images and PDFs. Fade from a placeholder to the preview when ready. Keep sheet controls visible and style existing error messages consistently.
+- [x] S7.3a Share the drag highlight, drop target and file picker across both record dialogs. Queue new record attachments until save and upload existing record attachments immediately.
+- [ ] **Verify after review** — Try dropping several files, dragging away, adding files by keyboard, removing a selection, and exceeding the file count or size limit. Compare the dialogs with the [local file preview](http://localhost:3000/design-system#s-sheets).
 - [ ] S7.4 **Verify** — Preview short and long filenames, pending actions, row changes and slow images or PDFs. Check that the sheet stays stable and controls remain reachable.
 
 `pnpm test:e2e tests/e2e/entry.spec.ts tests/e2e/ledger.spec.ts`

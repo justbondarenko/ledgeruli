@@ -7,7 +7,6 @@ import {
   Paperclip,
   Save,
   TriangleAlert,
-  Upload,
   X,
 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -58,7 +57,6 @@ const amount = ref<string | number>('')
 const currency = ref<Currency>('USD')
 const notes = ref('')
 const attachments = ref<File[]>([])
-const fileInputKey = ref(0)
 const saving = ref(false)
 const retrying = ref(false)
 const hydrated = ref(false)
@@ -140,24 +138,20 @@ function clearErrors() {
   })
 }
 
-const fileInput = ref<HTMLInputElement | null>(null)
-
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function handleFiles(event: Event) {
-  const input = event.currentTarget as HTMLInputElement
-  const newFiles = Array.from(input.files ?? [])
+function handleFiles(newFiles: File[]) {
+  if (saving.value) return
   if (attachments.value.length + newFiles.length > 10) {
     errors.attachments = 'Choose no more than 10 files.'
   } else {
     errors.attachments = ''
   }
   attachments.value = [...attachments.value, ...newFiles].slice(0, 10)
-  input.value = ''
 }
 
 const fileKeys = new WeakMap<File, number>()
@@ -303,7 +297,6 @@ async function save() {
       amount.value = ''
       notes.value = ''
       attachments.value = []
-      fileInputKey.value += 1
     }
     showSuccessToast('Record saved.')
   } catch (error) {
@@ -420,33 +413,13 @@ async function save() {
             </FieldLabel>
 
             <div class="flex flex-col gap-xs">
-              <div class="flex items-center gap-sm">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  :disabled="attachments.length >= 10"
-                  data-testid="choose-attachments-button"
-                  aria-describedby="record-attachments-feedback"
-                  @click="fileInput?.click()"
-                >
-                  <Upload class="size-3.5 mr-1" />
-                  {{ attachments.length > 0 ? 'Add more files' : 'Browse files' }}
-                </Button>
-                <span class="text-xs text-muted-foreground">
-                  {{ attachments.length }}/10 files (max 10 MB each)
-                </span>
-              </div>
-
-              <input
-                id="record-attachments"
-                ref="fileInput"
-                :key="fileInputKey"
-                type="file"
-                multiple
-                class="hidden"
-                :aria-invalid="errors.attachments ? true : undefined"
-                @change="handleFiles"
+              <AttachmentDropzone
+                input-id="record-attachments"
+                feedback-id="record-attachments-feedback"
+                :count="attachments.length"
+                :invalid="Boolean(errors.attachments)"
+                :disabled="saving"
+                @files="handleFiles"
               />
 
               <MotionRows
@@ -469,6 +442,7 @@ async function save() {
                     size="icon-xs"
                     class="text-muted-foreground hover:text-destructive shrink-0"
                     title="Remove file"
+                    :disabled="saving"
                     @click="removeFile(idx)"
                   >
                     <X class="size-3.5" />
