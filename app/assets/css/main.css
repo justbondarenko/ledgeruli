@@ -46,6 +46,7 @@
   --input: #c9c9cd;
   --ring: var(--cobalt);
   --sidebar: #000;
+  --sidebar-hover: #16181a;
   --sidebar-foreground: #fff;
   --sidebar-primary: #fff;
   --sidebar-primary-foreground: #000;
@@ -82,6 +83,7 @@
   --motion-panel-exit: var(--motion-panel-exit-duration) ease-in;
   --motion-shift-duration: 320ms;
   --motion-shift: var(--motion-shift-duration) var(--ease-studio);
+  --motion-sidebar-duration: 264ms;
   --motion-skeleton-duration: 1600ms;
   --motion-skeleton: var(--motion-skeleton-duration) ease-in-out infinite;
   --motion-art-duration: 700ms;
@@ -109,6 +111,8 @@
   :root.dark {
     color-scheme: dark;
     --canvas: #101113;
+    --sidebar: #30343e;
+    --sidebar-hover: #414652;
     --card: #191b1e;
     --popover: #232529;
     --secondary: #27292e;

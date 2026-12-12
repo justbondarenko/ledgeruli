@@ -1,6 +1,10 @@
 .workspace {
   --gutter: clamp(24px, 3.4vw, 56px);
 }
+[data-slot='sidebar'] {
+  --rail-radius: 12px;
+  --rail-gutter: 14px;
+}
 .workspace [data-slot='sidebar'] {
   --sidebar-width: 216px;
   --sidebar-width-icon: 68px;
@@ -10,7 +14,7 @@
 }
 .workspace [data-slot='sidebar-container'] {
   border: 0;
-  background: #000;
+  background: var(--sidebar);
 }
 [data-slot='sidebar-header'] {
   padding: 15px 22px;
@@ -36,8 +40,13 @@
 }
 [data-slot='sidebar-content'],
 [data-slot='sidebar-footer'] {
-  padding: 0 14px;
+  padding: 0 var(--rail-gutter);
   transition: padding-inline var(--motion-shift);
+}
+/* Leave the curved ends inside the scrollport, even on the first and last links. */
+[data-slot='sidebar-content'] {
+  margin-block: calc(-1 * var(--rail-radius));
+  padding-block: var(--rail-radius);
 }
 .page-eyebrow {
   font-size: 10px;
@@ -48,13 +57,17 @@
 [data-slot='sidebar-menu'] {
   gap: 4px;
 }
+[data-slot='sidebar-inner'] {
+  position: relative;
+  isolation: isolate;
+}
 [data-sidebar='menu-button'] {
   position: relative;
   height: 43px;
   padding-inline: 13px;
   gap: 12px;
   justify-content: center;
-  border-radius: 12px;
+  border-radius: var(--rail-radius);
   color: #bfc1c8;
   font-size: 14px;
   font-weight: 480;
@@ -81,12 +94,12 @@
   stroke-width: 1.7;
 }
 [data-sidebar='menu-button']:is(:hover, [aria-expanded='true']) {
-  background: #16181a;
+  background: var(--sidebar-hover);
   color: white;
 }
-[data-sidebar='menu-button'][data-active='true'] {
-  background: #222326;
-  color: white;
+.workspace [data-sidebar='menu-button'][data-active='true'] {
+  background: transparent;
+  color: var(--sidebar-foreground);
   font-weight: 570;
 }
 [data-slot='sidebar-footer'] {
@@ -167,14 +180,17 @@
   background: #222326;
   color: white;
 }
+:root.dark .rail-control button:hover {
+  background: var(--sidebar-hover);
+}
 [data-collapsible='icon'] [data-slot='sidebar-header'] {
   padding-inline: 17px;
 }
 [data-collapsible='icon'] :is(.brand span, [data-sidebar='menu-button'] span) {
   opacity: 0;
 }
-[data-collapsible='icon'] :is([data-slot='sidebar-content'], [data-slot='sidebar-footer']) {
-  padding-inline: 10px;
+[data-slot='sidebar'][data-collapsible='icon'] {
+  --rail-gutter: 10px;
 }
 [data-collapsible='icon'] [data-sidebar='menu-button'] {
   margin-inline-start: 8px;

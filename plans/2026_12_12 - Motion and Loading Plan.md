@@ -119,6 +119,12 @@ The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the
 - [x] Move the version from the sidebar and mobile More drawer to Settings → About.
 - [x] Reduce sidebar brand padding to 15 px above and below in both states, aligning the logo with the toolbar.
 - [x] Remove the sidebar dot and retain the active background, text weight and accessible current page.
+- [x] Join the active sidebar row to the workspace with the page background and curved corners above and below. Keep the same treatment for main and account links in both sidebar widths.
+- [x] Slide one selection vertically past intervening desktop links. Keep both curved joins attached to the workspace throughout. Retarget from the current position when navigation changes during the slide.
+- [x] Keep the indicator in `AppSidebar.vue` to remove the unresolved component import. Reattach its observers when returning to desktop from the mobile layout.
+- [x] Lighten the dark sidebar and hover surfaces. Keep the active row and curved joins the exact workspace color beneath the labels. Preserve light mode.
+- [ ] **Verify after review** — Try adjacent links, Home → Settings and a rapid reversal. Check both sidebar widths, light and dark themes, keyboard navigation and reduced motion. Adjust **Sidebar selection** in Timings, initially 264 ms.
+- [ ] **Verify after review** — Compare Home, Analytics and Settings in light and dark themes. Check the joins, focus outline and icon alignment while collapsing and expanding the sidebar.
 - [ ] **Verify after review** — Inspect calendar corners during opening and closing, including overdue returns. Compare title sizes and both sidebar states. Open About on desktop and mobile.
 
 ## Motion baseline

@@ -26,6 +26,7 @@ const timings = {
   page: 'Page entry',
   'page-exit': 'Page exit',
   shift: 'Sidebar and appearance',
+  sidebar: 'Sidebar selection',
   'theme-icon': 'Theme icon drawing',
   chart: 'Chart series change',
   'chart-enter': 'Chart rise from baseline',
