@@ -245,19 +245,21 @@ function tooltipLeftPercent(x: number) {
 
     <template v-if="activeSeries && selectedPoint">
       <div ref="chartWrap" class="fx-stage">
-        <div
-          class="fx-tooltip tabular-nums"
-          :style="{
-            left: `${tooltipLeftPercent(selectedPoint.x)}%`,
-            top: `${Math.max(4, selectedPoint.y - 38)}px`,
-          }"
-          data-testid="fx-hover-tooltip"
-        >
-          <span class="text-muted-foreground">{{ selectedPoint.shortLabel }}</span>
-          <strong>₾ {{ formatRate(selectedPoint.rate) }}</strong>
-        </div>
-
         <ChartTransition :series="activeSeries.key">
+          <div
+            data-chart-lift
+            class="fx-tooltip tabular-nums"
+            :style="{
+              '--chart-lift': `${bottomY - selectedPoint.y}px`,
+              left: `${tooltipLeftPercent(selectedPoint.x)}%`,
+              top: `${Math.max(4, selectedPoint.y - 38)}px`,
+            }"
+            data-testid="fx-hover-tooltip"
+          >
+            <span class="text-muted-foreground">{{ selectedPoint.shortLabel }}</span>
+            <strong>₾ {{ formatRate(selectedPoint.rate) }}</strong>
+          </div>
+
           <svg
             class="fx-sparkline"
             :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
@@ -302,21 +304,24 @@ function tooltipLeftPercent(x: number) {
             </g>
 
             <!-- Area & trend line -->
-            <path
-              v-if="activeSeries.areaPath"
-              :d="activeSeries.areaPath"
-              :fill="`url(#fx-fill-${activeSeries.key})`"
-            />
+            <g data-chart-grow :style="{ transformOrigin: `0 ${bottomY}px` }">
+              <path
+                v-if="activeSeries.areaPath"
+                :d="activeSeries.areaPath"
+                :fill="`url(#fx-fill-${activeSeries.key})`"
+              />
 
-            <polyline
-              v-if="activeSeries.points.length > 1"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.25"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              :points="activeSeries.polyline"
-            />
+              <polyline
+                v-if="activeSeries.points.length > 1"
+                fill="none"
+                stroke="currentColor"
+                vector-effect="non-scaling-stroke"
+                stroke-width="2.25"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                :points="activeSeries.polyline"
+              />
+            </g>
 
             <!-- Active crosshair lines -->
             <line
@@ -328,6 +333,8 @@ function tooltipLeftPercent(x: number) {
               data-testid="fx-crosshair"
             />
             <line
+              data-chart-lift
+              :style="{ '--chart-lift': `${bottomY - selectedPoint.y}px` }"
               :x1="axisLeft"
               :y1="selectedPoint.y"
               :x2="selectedPoint.x"
@@ -366,24 +373,26 @@ function tooltipLeftPercent(x: number) {
                 {{ pt.shortLabel }}
               </text>
 
-              <!-- Generous invisible hover/click target -->
-              <circle :cx="pt.x" :cy="pt.y" r="16" fill="transparent" />
+              <g data-chart-lift :style="{ '--chart-lift': `${bottomY - pt.y}px` }">
+                <!-- Generous invisible hover/click target -->
+                <circle :cx="pt.x" :cy="pt.y" r="16" fill="transparent" />
 
-              <circle
-                v-if="pt.month === selectedPoint.month"
-                :cx="pt.x"
-                :cy="pt.y"
-                r="9"
-                fill="currentColor"
-                fill-opacity="0.18"
-              />
-              <circle
-                :cx="pt.x"
-                :cy="pt.y"
-                :r="pt.month === selectedPoint.month ? 5.5 : 4"
-                fill="currentColor"
-                class="fx-dot"
-              />
+                <circle
+                  v-if="pt.month === selectedPoint.month"
+                  :cx="pt.x"
+                  :cy="pt.y"
+                  r="9"
+                  fill="currentColor"
+                  fill-opacity="0.18"
+                />
+                <circle
+                  :cx="pt.x"
+                  :cy="pt.y"
+                  :r="pt.month === selectedPoint.month ? 5.5 : 4"
+                  fill="currentColor"
+                  class="fx-dot"
+                />
+              </g>
             </g>
           </svg>
         </ChartTransition>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vSegment } from '@/lib/segment'
-import { Coins, RotateCcw } from '@lucide/vue'
+import { RotateCcw } from '@lucide/vue'
 import type {
   AnalyticsMonthBucket,
   ThresholdSeverity,
@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const replay = ref(0)
+const chartReplay = ref(0)
+const includeEur = ref(true)
 const level = ref<ThresholdSeverity>('normal')
 const thresholds = {
   normal: { usedGel: '120000', remainingGel: '380000', percentUsed: '24' },
@@ -74,17 +76,6 @@ const fx = {
         >
       </template>
     </FinancialHero>
-    <div class="grid gap-base lg:grid-cols-2">
-      <StatCard label="Sample turnover" :icon="Coins" value="3245.40" currency="GEL" copyable />
-      <AnalyticsTaxReserveCard
-        :reserve="{
-          totalReserveGel: '32.45',
-          unfiledClosedGel: '0',
-          accruingCurrentMonthGel: '32.45',
-          items: [],
-        }"
-      />
-    </div>
     <ToggleGroup v-segment
       type="single"
       variant="outline"
@@ -101,12 +92,32 @@ const fx = {
       }}</ToggleGroupItem>
     </ToggleGroup>
     <AnalyticsThresholdProgressCard title="Sample annual turnover" :threshold="threshold" />
+    <div class="flex flex-wrap gap-sm">
+      <Button variant="outline" @click="includeEur = !includeEur">
+        {{ includeEur ? 'Hide EUR total' : 'Show EUR total' }}
+      </Button>
+    </div>
+    <AnalyticsYearSummary
+      :summary="{
+        year: 2027,
+        totalGel: '19155',
+        taxGel: '191.55',
+        totalUsd: '5700',
+        totalEur: '1200',
+        hasEur: includeEur,
+        transactionCount: 24,
+      }"
+    />
+    <Button class="self-start" variant="outline" @click="chartReplay++">
+      <RotateCcw data-icon="inline-start" /> Replay charts
+    </Button>
     <AnalyticsMonthlyTurnoverChart
+      :key="`income-${chartReplay}`"
       :rolling-months="rolling"
       :year-months="year"
       :selected-year="2027"
     />
-    <AnalyticsFxRateTrendCard :months="rolling" :fx="fx" />
+    <AnalyticsFxRateTrendCard :key="`fx-${chartReplay}`" :months="rolling" :fx="fx" />
     <DeclarationEntryValues
       period="2026-09"
       :field15="null"

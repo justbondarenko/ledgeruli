@@ -69,6 +69,7 @@
   --motion-attention-duration: 200ms;
   --motion-attention: var(--motion-attention-duration) var(--ease-studio);
   --motion-chart-duration: 340ms;
+  --motion-chart-enter-duration: 720ms;
   --motion-row-duration: 240ms;
   --motion-page-duration: 220ms;
   --motion-page-exit-duration: 120ms;

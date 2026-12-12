@@ -110,13 +110,16 @@ function onModeChange(next: unknown) {
           @mouseenter="focusedMonth = bucket.month"
           @focus="focusedMonth = bucket.month"
         >
-          <span class="bar-well">
-            <span
-              class="bar-fill"
-              :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
-            />
+          <span class="bar-frame">
+            <span class="bar-well">
+              <span
+                class="bar-fill"
+                data-chart-grow
+                :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
+              />
+            </span>
+            <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
           </span>
-          <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
         </button>
       </div>
     </ChartTransition>
@@ -202,38 +205,50 @@ function onModeChange(next: unknown) {
   align-items: end;
 }
 .bar-column {
+  container-type: inline-size;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+}
+/* Keep the whole grid cell interactive while the highlight hugs the bar. */
+.bar-frame {
+  --bar-width: 36px;
+  --bar-radius: 8px;
+  --inset: clamp(2px, 50cqi - var(--bar-width) / 2, 6px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 6px 2px;
-  border-radius: 12px;
-  background: transparent;
-}
-.bar-column {
+  width: 100%;
+  min-width: 0;
+  max-width: calc(var(--bar-width) + 2 * var(--inset));
+  gap: 6px;
+  padding: var(--inset);
+  border-radius: calc(var(--bar-radius) + var(--inset));
   transition: background-color var(--motion-control);
 }
 .bar-column:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
+  outline: none;
 }
-.bar-column:hover,
-.bar-column[aria-selected='true'] {
+.bar-column:focus-visible .bar-frame {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.bar-column:is(:hover, :focus-visible, :active, [aria-selected='true']) .bar-frame {
   background: var(--muted);
 }
 .bar-well {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  max-width: 36px;
   height: 148px;
-  border-radius: 8px;
+  border-radius: var(--bar-radius);
   background: color-mix(in srgb, var(--border) 45%, transparent);
   overflow: hidden;
 }
 .bar-fill {
   width: 100%;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--bar-radius) var(--bar-radius) 0 0;
   background: var(--cobalt);
   transition: height var(--motion-chart-duration) var(--ease-studio), background-color var(--motion-control);
 }

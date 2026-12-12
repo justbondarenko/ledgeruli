@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { Coins, DollarSign, Euro, Landmark, Receipt } from '@lucide/vue'
 import { computed } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
-import StatCard from '@/components/StatCard.vue'
 import FxRateTrendCard from '@/components/analytics/FxRateTrendCard.vue'
 import MonthlyTurnoverChart from '@/components/analytics/MonthlyTurnoverChart.vue'
-import TaxReserveCard from '@/components/analytics/TaxReserveCard.vue'
 import ThresholdProgressCard from '@/components/analytics/ThresholdProgressCard.vue'
 import {
   Select,
@@ -112,50 +109,7 @@ function onYearSelect(value: unknown) {
         />
       </div>
 
-      <div class="analytics-bento-row">
-        <TaxReserveCard :reserve="data.taxReserve" />
-
-        <section class="year-summary-panel" aria-labelledby="year-summary-heading">
-          <h2 id="year-summary-heading" class="panel-heading">{{ data.selectedYear }} totals</h2>
-          <div class="summary-bento-grid" data-testid="year-summary-grid">
-            <StatCard
-              label="Income (GEL)"
-              :icon="Coins"
-              :value="data.yearSummary.totalGel"
-              currency="GEL"
-              test-id="ytd-gel"
-            />
-            <StatCard
-              label="1% tax"
-              :icon="Landmark"
-              :value="data.yearSummary.taxGel"
-              currency="GEL"
-              test-id="ytd-tax"
-            />
-            <StatCard
-              label="Income (USD)"
-              :icon="DollarSign"
-              :value="data.yearSummary.totalUsd"
-              currency="USD"
-              test-id="ytd-usd"
-            />
-            <StatCard
-              v-if="data.yearSummary.hasEur"
-              label="Income (EUR)"
-              :icon="Euro"
-              :value="data.yearSummary.totalEur"
-              currency="EUR"
-              test-id="ytd-eur"
-            />
-            <StatCard
-              label="Payments"
-              :icon="Receipt"
-              :value="data.yearSummary.transactionCount"
-              test-id="ytd-count"
-            />
-          </div>
-        </section>
-      </div>
+      <AnalyticsYearSummary :summary="data.yearSummary" />
 
       <MonthlyTurnoverChart
         :rolling-months="data.rolling12m.months"
@@ -175,41 +129,8 @@ function onYearSelect(value: unknown) {
   align-items: stretch;
   gap: 16px;
 }
-.year-summary-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-  border-radius: 20px;
-  border: 1px solid var(--border);
-  background: var(--card);
-}
-.panel-heading {
-  font-size: 20px;
-  line-height: 1.2;
-  font-weight: 520;
-  letter-spacing: -0.035em;
-}
-.summary-bento-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 12px;
-}
-.summary-bento-grid > :deep(.metric:last-child:nth-child(odd)) {
-  grid-column: 1 / -1;
-}
-.summary-bento-grid :deep(.metric-value) {
-  font-size: clamp(20px, 9.5cqi, 28px);
-}
 @media (max-width: 980px) {
   .analytics-bento-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 480px) {
-  .summary-bento-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -36,7 +36,13 @@ const kind = computed(() => {
     </div>
     <div v-else-if="kind === 'analytics'" class="grid gap-lg md:grid-cols-2">
       <Skeleton v-for="i in 2" :key="i" class="h-48 rounded-2xl" />
-      <Skeleton class="h-36 rounded-2xl md:col-span-2" />
+      <div class="@container rounded-2xl border p-base md:col-span-2">
+        <Skeleton class="mb-3 h-6 w-32" />
+        <div class="grid grid-cols-2 gap-3 @min-[640px]:grid-cols-4">
+          <Skeleton v-for="i in 4" :key="i" class="h-32 rounded-xl" />
+        </div>
+      </div>
+      <Skeleton class="h-80 rounded-2xl md:col-span-2" />
       <Skeleton class="h-80 rounded-2xl md:col-span-2" />
     </div>
     <template v-else-if="kind === 'declaration-assistant'">

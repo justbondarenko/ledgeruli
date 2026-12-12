@@ -81,6 +81,15 @@ The six annotations below apply to shared controls. Implementation is ready for 
 - [x] 6 · S10A. Match item-aligned select insets, hide the underlying trigger while open and share the [invoice status filter](http://localhost:3000/design-system#s-menus) with the gallery.
 - [ ] **Verify after review** — Navigate between long and short pages. Compare the header and sidebar at the annotated width. Inspect row actions, invoice status and page sizes with the mouse and keyboard, including switching input methods while the list is open.
 
+### Analytics review · 12 December 2026
+
+- [x] 1 · S13. Remove the monthly tax reserve from Analytics and its gallery example. Leave declaration screens and the analytics response unchanged.
+- [x] 2 · S6, S13. Give annual totals a full-width row with four cards or five when EUR is present. Wrap on narrower layouts and update the Analytics skeleton.
+- [x] 3 · S13. Start each chart when 60% of the plot enters view. Grow income bars from zero and raise the FX area, line and circular markers from the bottom gridline. Preserve the existing rate scale and final values.
+- [x] 4 · S13. Give monthly income bars one shared frame for hover, keyboard focus, press and selection. Match its corner radius to the bar radius plus the inset. Keep the entire month column interactive.
+- [ ] **Verify after review** — Compare the highlight around a full bar, a short bar and an empty month with the pointer and keyboard on desktop and mobile.
+- [ ] **Verify after review** — Compare both annual layouts and use Replay charts in [Banners, totals and charts](http://localhost:3000/design-system#s-analytics). Review first appearance, range and currency changes, point focus, single-point series and reduced motion. Adjust Chart rise from baseline in Timings, initially 720 ms.
+
 ## Motion baseline
 
 The app already has panel and drawer motion, a sliding appearance indicator, sidebar transitions, button press feedback, animated hero artwork, skeletons and chart transitions. Preserve these where they work. Use the following starting values for visual review.
@@ -525,7 +534,7 @@ Make selection changes clear while preserving draft input.
 
 **Code finding** [inferred] Several copy controls switch directly from a copy icon to a checkmark. The declaration entry fields also show failure feedback.
 
-**Files** — `app/components/StatusIcon.vue`, `app/lib/statusToast.ts`, `app/pages/declaration-assistant.vue`, `app/components/DeclarationEntryValues.vue`, `app/components/CopyButton.vue`, `app/composables/useCopy.ts`, `app/components/StatCard.vue`, `app/components/analytics/TaxReserveCard.vue`, `app/app.vue`.
+**Files** — `app/components/StatusIcon.vue`, `app/lib/statusToast.ts`, `app/pages/declaration-assistant.vue`, `app/components/DeclarationEntryValues.vue`, `app/components/CopyButton.vue`, `app/composables/useCopy.ts`, `app/components/StatCard.vue`, `app/app.vue`.
 
 - [x] S12.1 Use the shared Copy button to show an immediate check after the clipboard accepts the value. Skip the loader. Keep the hit area and text alignment fixed.
 - [x] S12.2 Restore the idle icon after 800 ms. Restart that interval on repeated success, including in the detached declaration window. Give existing failure messages a short entrance.
@@ -550,10 +559,10 @@ Keep inline confirmations and toasts clear and consistent.
 
 **Code finding** [inferred] Threshold widths and monthly bar heights already transition. Switching FX currency replaces the plotted series, axis labels and selected detail immediately. Monthly bars respond to hover and click, while FX points also respond to focus. The hero already has a 700 ms illustration entrance and a 12-second mesh cycle.
 
-**Files** — `app/components/analytics/MonthlyTurnoverChart.vue:93–120,221–227`, `app/components/analytics/FxRateTrendCard.vue:244–390`, `app/components/analytics/ThresholdProgressCard.vue`, `app/components/FinancialHero.vue`, `app/components/OverviewMesh.vue`.
+**Files** — `app/components/ChartTransition.vue`, `app/components/analytics/YearSummary.vue`, `app/components/analytics/MonthlyTurnoverChart.vue`, `app/components/analytics/FxRateTrendCard.vue`, `app/components/analytics/ThresholdProgressCard.vue`, `app/components/FinancialHero.vue`, `app/components/OverviewMesh.vue`.
 
 - [x] S13.1 Crossfade chart series and labels together during FX currency and range changes. Keep tooltip tracking immediate.
-- [x] S13.2 Coordinate hover, focus and selected highlights with the existing monthly detail panel. Keep tooltip text sharp and stationary.
+- [x] S13.2 Coordinate hover, focus and selected highlights with the existing monthly detail panel. Keep tooltip text sharp and aligned with the selected marker during the entrance.
 - [x] S13.3 Coordinate the threshold progress and total highlight with the shared NumberFlow updates. Keep the hero mounted.
 - [ ] S13.4 **Verify** — Review rapid series changes for overlapping labels, delayed tooltips or a replaying hero. Keep the final figure readable immediately.
 

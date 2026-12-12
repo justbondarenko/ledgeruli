@@ -92,7 +92,7 @@ beforeEach(() => {
 })
 
 describe('analytics page', () => {
-  it('renders both thresholds, accountant VAT warning, tax reserve, turnover bars, and FX trends', async () => {
+  it('renders both thresholds, accountant VAT warning, annual totals, turnover bars and FX trends', async () => {
     const page = await mountSuspended(AnalyticsPage)
 
     expect(page.get('h1').text()).toBe('Analytics')
@@ -106,10 +106,12 @@ describe('analytics page', () => {
     expect(vat.attributes('data-severity')).toBe('warning')
     expect(vat.get('[data-testid="threshold-note"]').text()).toContain('accountant')
 
-    const reserve = page.get('[data-testid="tax-reserve-card"]')
-    expect(reserve.get('[data-testid="tax-reserve-total"]').text()).toContain('₾ 850.00')
-    expect(reserve.get('[data-testid="tax-reserve-closed"]').text()).toContain('₾ 820.00')
-    expect(reserve.get('[data-testid="tax-reserve-accruing"]').text()).toContain('₾ 30.00')
+    expect(page.find('[data-testid="tax-reserve-card"]').exists()).toBe(false)
+    const totals = page.get('[data-testid="year-summary-grid"]')
+    expect(totals.findAll('article')).toHaveLength(5)
+    expect(totals.get('[data-testid="ytd-gel"]').text()).toContain('85,000.00')
+    expect(totals.get('[data-testid="ytd-tax"]').text()).toContain('850.00')
+    expect(totals.get('[data-testid="ytd-eur"]').text()).toContain('1,000.00')
 
     expect(page.findAll('[data-testid="turnover-bars"] > button')).toHaveLength(12)
     expect(page.get('[data-testid="fx-y-axis"]').exists()).toBe(true)

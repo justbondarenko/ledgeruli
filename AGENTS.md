@@ -25,7 +25,7 @@ Personal finance, invoicing, and tax declaration assistant for Georgian Individu
   - Income ledger with receipt/statement uploads (Cloudflare R2).
   - Client management and complete invoice lifecycle (`draft` → `issued` → `paid`/`void`) with frozen audit snapshots and printable PDF generation.
   - Interactive Declaration Assistant with live NBG discrepancy verification and copy-ready fields for the RS.ge portal.
-  - Threshold monitoring (`500,000 GEL` calendar-year SBS cap + `100,000 GEL` rolling 12-month VAT watch), unfiled tax reserve tracking, 12-month turnover chart, and effective FX rate trends (`/analytics`).
+  - Threshold monitoring (`500,000 GEL` calendar-year SBS cap + `100,000 GEL` rolling 12-month VAT watch), annual totals, 12-month turnover chart, and effective FX rate trends (`/analytics`).
   - Telegram declaration reminders with the previous month's GEL turnover and tax.
 
 ---
@@ -53,7 +53,7 @@ georgia-ie-ledger/
 │   ├── app.vue                 # App shell, document title and font preload
 │   ├── assets/css/main.css     # Design tokens, CSS variables, typography
 │   ├── components/
-│   │   ├── analytics/          # Threshold progress bars, tax reserve, 12m chart, FX trends
+│   │   ├── analytics/          # Threshold progress bars, annual totals, 12m chart, FX trends
 │   │   ├── client/             # Client management dialogs & components
 │   │   ├── invoice/            # Invoice forms, document preview, line items
 │   │   ├── ledger/             # Responsive table (desktop) / cards (mobile)
@@ -62,7 +62,7 @@ georgia-ie-ledger/
 │   ├── composables/            # Navigation (`useNavigation.ts`) and state
 │   └── pages/
 │       ├── index.vue           # Home, with its filing hero, monthly totals, recent records and 500k YTD threshold
-│       ├── analytics.vue       # Threshold trackers (500k SBS + 100k VAT), tax reserve, 12m chart & FX trends
+│       ├── analytics.vue       # Threshold trackers (500k SBS + 100k VAT), annual totals, 12m chart & FX trends
 │       ├── ledger.vue          # Income records ledger with month filtering
 │       ├── declaration-assistant.vue # Interactive RS.ge filing reconciliation
 │       ├── declarations.vue    # Declaration filing history
@@ -163,7 +163,8 @@ georgia-ie-ledger/
    - For tabs and single-select toggle groups use `v-segment` from `@/lib/segment`. The Appearance control has its own indicator. Keep the forms mounted across tab changes. `useMenuMotion` measures portalled surfaces using Reka's public trigger relationship. Reka retains placement and keyboard control.
    - Size action menus to their longest label. For item-aligned selects, match the text insets of the trigger and options so Reka aligns their edges. Keep the keyboard focus outline distinct from pointer highlighting. Preview `InvoiceStatusFilter` and `LedgerMonthFilter` at `/design-system#s-menus`.
    - Use `CopyButton` with `:copied` from `useCopy` and call `copy(exactValue)` on click. Show a plain check immediately after clipboard success for 800 ms. Skip loaders and animated check drawing. Pass the button’s own window for detached declaration fields. Invoice duplication is a server action.
-   - Use `ChartTransition` for changes of series or range and keep pointer and focus tracking outside the transition key.
+   - Keep monthly filing details in declarations. Analytics shares `AnalyticsYearSummary` with the design system and fits the optional EUR total in the same row when space permits.
+   - Use `ChartTransition` for chart entrances and series changes. Grow fills from the plot baseline and move markers by their individual offsets using `--motion-chart-enter-duration`. Keep axes fixed and pointer and focus tracking outside the transition key.
    - Use `RateFeedback` for exchange-rate previews. Pass the existing rate, converted amount and lookup state. Use `FieldFeedback` for validation messages, link it with `aria-describedby` and use `wrap` for messages likely to need two lines in narrow fields.
    - `MoneyValue` is static by default. Keep numbers in tables, lists, mobile rows and invoice documents static. Opt into NumberFlow with `motion="enter"` for banners and summary totals or `motion="live"` for changing calculations. Use `AnimatedNumber` for equivalent non-currency figures. Keep inputs, identifiers, calculations and copy sources unchanged. Preview at `/design-system#s-numbers`.
    - Use `StatusIcon` for animated feedback. Choose `button` for a pending action, `form` for a field lookup, `data` for a waiting region without a useful placeholder, `danger` for destructive confirmations and `success` for one confirmed result. Use one loader per operation. For generic success notifications use `showSuccessToast` from `@/lib/statusToast`. Keep Lucide for static actions. Iconify source notices live in `public/status-icon-licenses.txt`.

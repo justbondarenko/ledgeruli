@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('navigates from Home 500k YTD bar to Analytics and inspects thresholds, reserve, chart, and FX', async ({
+test('navigates from Home to Analytics and inspects thresholds, annual totals and charts', async ({
   page,
 }) => {
   const months = [
@@ -133,7 +133,11 @@ test('navigates from Home 500k YTD bar to Analytics and inspects thresholds, res
   await expect(page.getByTestId('vat-threshold-card').getByTestId('threshold-note')).toContainText(
     'accountant',
   )
-  await expect(page.getByTestId('tax-reserve-total')).toContainText('850.00')
+  await expect(page.getByTestId('tax-reserve-card')).toHaveCount(0)
+  const totals = page.getByTestId('year-summary-grid')
+  await expect(totals.locator('article')).toHaveCount(4)
+  await expect(totals.getByTestId('ytd-tax')).toContainText('850.00')
+  await expect(totals.getByTestId('ytd-eur')).toHaveCount(0)
   await expect(page.getByTestId('bar-2026-10')).toBeVisible()
   await expect(page.getByTestId('fx-avg-usd')).toContainText('2.7000')
 })
