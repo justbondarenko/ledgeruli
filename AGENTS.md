@@ -5,7 +5,7 @@ Context, architecture, domain rules, and invariants for `georgia-ie-ledger`.
 > [!IMPORTANT]
 > **Maintenance Rule:** Keep this document current. Update `AGENTS.md` whenever adding new domain rules, API endpoints, schema migrations, architectural conventions, or changing existing patterns. Keep edits concise, high-signal, and factual.
 
-> **Version Rule:** On every change, set the version label in `app/components/AppVersion.vue` to the date of the change in `YYYYMMDD` format. Changes made on the same day share the same version.
+> **Version Rule:** On every change, set the version label in `app/components/AppVersion.vue` to the date of the change in `YYYYMMDD` format. Changes made on the same day share the same version. Display the version only in Settings → About.
 
 > [!IMPORTANT]
 > **User review before testing.** Implement the requested changes, update the working checklist, present the result for manual review and stop. Wait for the user to confirm the changes look good or explicitly ask for testing. Until then, do not run tests, lint, typecheck, builds, automated browser checks or screenshots. Approval to implement a change or start a stage does not authorize verification. If the user requests revisions, return the revised work for review before testing again. This rule takes precedence over automatic verification steps in plans, checklists and skills. Keep verification pending until authorized and completed.
@@ -70,7 +70,7 @@ georgia-ie-ledger/
 │       ├── clients/            # Client list and detail pages
 │       ├── profile.vue         # Compatibility redirect to Settings
 │       ├── help/               # Small business filing walkthroughs
-│       └── settings.vue        # Profile and Notifications tabs in the Settings page header
+│       └── settings.vue        # Profile, Notifications and About tabs
 ├── server/
 │   ├── api/                    # REST endpoints (Zod validated, typed responses)
 │   ├── db/                     # EXCLUSIVE location for D1 SQL queries
@@ -146,6 +146,7 @@ georgia-ie-ledger/
 3. **UI & Layout Conventions:**
    - `homeLink` in `useNavigation.ts` defines the Home destination (`/`) for navigation, breadcrumbs and return actions.
    - **No subtitle `<p>` tags directly beneath `<h1>` headers.** Keep titles minimal and uncluttered (`tasks/lessons.md`).
+   - **Keep nested corners concentric.** For inset panels, menus and interaction highlights, derive the outer radius from the inner radius plus the inset, including the border. Share the same CSS variables across responsive sizes, hover, focus, selection and animation. Use `--overlay-radius` for the open surface and its animated clip. See `.filing-calendar` in `app/assets/css/workspace.css`.
    - Responsive layouts: Desktop uses tables; mobile uses stacked card lists (`useNavigation.ts` coordinates shared routes).
    - Keep workspace top spacing independent of the side gutters. The root reserves scrollbar space on screen. `ConfigProvider` lets Reka compensate for scroll locks only where the browser lacks stable gutters. Keep sidebar group names as accessible navigation labels.
    - Invoices view (`Document.vue` / print mode) uses a fixed white A4 paper layout.
@@ -164,13 +165,14 @@ georgia-ie-ledger/
    - Size action menus to their longest label. For item-aligned selects, match the text insets of the trigger and options so Reka aligns their edges. Keep the keyboard focus outline distinct from pointer highlighting. Preview `InvoiceStatusFilter` and `LedgerMonthFilter` at `/design-system#s-menus`.
    - Use `CopyButton` with `:copied` from `useCopy` and call `copy(exactValue)` on click. Show a plain check immediately after clipboard success for 800 ms. Skip loaders and animated check drawing. Pass the button’s own window for detached declaration fields. Invoice duplication is a server action.
    - Keep monthly filing details in declarations. Analytics shares `AnalyticsYearSummary` with the design system and fits the optional EUR total in the same row when space permits.
-   - Use `BentoGrid` and `BentoGridCard` for responsive dashboard layouts. Set `cols` and `rows` on each card. Columns adapt from four to two to one based on the container width. Keep panel styling in the slotted component. `AnalyticsGrid` defines spans for the page, loading skeleton and design system.
+   - Use `BentoGrid` and `BentoGridCard` for responsive dashboard layouts. Set `cols` and `rows` on each card. Columns adapt from four to two to one based on the container width. Keep panel styling in the slotted component. `AnalyticsGrid` defines spans for the page, loading skeleton and design system. On Home, Recent records and the annual limit each span two columns and share a row height.
+   - Use `ThresholdProgressCard` for both limits in Analytics and the gallery. Keep the blue, amber and red status gradients. Group the title with the period, emphasize the amount used and show the actual percentage inside the track. Home uses the compact variant with a separate percentage.
    - Use `ChartTransition` for chart entrances and series changes. Grow fills from the plot baseline and move markers by their individual offsets using `--motion-chart-enter-duration`. Keep axes fixed and pointer and focus tracking outside the transition key.
    - Use `RateFeedback` for exchange-rate previews. Pass the existing rate, converted amount and lookup state. Use `FieldFeedback` for validation messages, link it with `aria-describedby` and use `wrap` for messages likely to need two lines in narrow fields.
    - `MoneyValue` is static by default. Keep numbers in tables, lists, mobile rows and invoice documents static. Opt into NumberFlow with `motion="enter"` for banners and summary totals or `motion="live"` for changing calculations. Use `AnimatedNumber` for equivalent non-currency figures. Keep inputs, identifiers, calculations and copy sources unchanged. Preview at `/design-system#s-numbers`.
    - Use `StatusIcon` for animated feedback. Choose `button` for a pending action, `form` for a field lookup, `data` for a waiting region without a useful placeholder, `danger` for destructive confirmations and `success` for one confirmed result. Use one loader per operation. For generic success notifications use `showSuccessToast` from `@/lib/statusToast`. Keep Lucide for static actions. Iconify source notices live in `public/status-icon-licenses.txt`.
    - `FinancialHero.vue` scopes the animated mesh to the banners on Home, Filed declarations and Declaration Assistant. Home also uses a warm mesh for the annual SBS threshold at 80% or higher. Home uses the calendar artwork and the two declaration screens use the calculator. The workspace uses the solid canvas colour in both appearances.
-   - Home and the toolbar date popover share `useFilingCalendar`. The Home hero contains the filing deadline and actions, and prioritizes an overdue previous return. Record actions live with Recent records. The popover shows the current Tbilisi tax period and the next scheduled deadline, skipping periods already marked filed.
+   - Home and the toolbar date popover share `useFilingCalendar`. The Home hero prioritizes an overdue previous return. Render its countdown as plain text and keep animated amounts. Record actions live with Recent records. The popover groups filing dates by return, flags overdue returns separately and shows the current Tbilisi tax period when it differs from the upcoming return.
 4. **Cloudflare Bindings:**
    - Copy `example.wrangler.toml` to `wrangler.toml`. Keep deployment settings in the ignored local file.
    - Access bindings through `requireDb(event)` and `requireAttachmentsBucket(event)` in `server/utils/bindings.ts`.

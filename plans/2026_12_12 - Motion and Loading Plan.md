@@ -83,7 +83,7 @@ The six annotations below apply to shared controls. Implementation is ready for 
 
 ### Analytics review · 12 December 2026
 
-The first four changes are committed in `0c3107d`. The grid, header, threshold and totals revisions are pending manual review.
+The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the header, threshold and totals revisions in `2fa5404`.
 
 - [x] 1 · S13. Remove the monthly tax reserve from Analytics and its gallery example. Leave declaration screens and the analytics response unchanged.
 - [x] 2 · S6, S13. Give annual totals a full-width row with four cards or five when EUR is present. Wrap on narrower layouts and update the Analytics skeleton.
@@ -93,10 +93,29 @@ The first four changes are committed in `0c3107d`. The grid, header, threshold a
 - [x] 6 · S13. Remove the Analytics eyebrow and reduce the space above its separator to 12 px.
 - [x] 7 · S13. Show the actual percentage inside each Analytics progress bar, including above 100%. Use a circled check for Under limit. Keep the compact Home layout intact.
 - [x] 8 · S13. Show annual income in USD and optional EUR first, then GEL, tax and payments.
+- [x] 9 · S13. Keep the original status gradients. Group the title and period, put the status badge on the right, and emphasize the amount used over the cap. Keep percentages in the bar. Replace zero remaining with the next step when over the limit.
+- [ ] **Verify after review** — Compare the revised limit cards in both themes and on narrow screens. Check the reading order, progress label contrast and warning notes.
 - [ ] **Verify after review** — Compare Empty, Normal, Warning and Exceeded in the gallery, including reduced motion. Check the percentage at the start and end of the fill and compare totals with and without EUR.
 - [ ] **Verify after review** — Compare the two limits with one and two warnings, check the alignment of the tracks, then narrow the layout and confirm the notes and totals remain readable.
 - [ ] **Verify after review** — Compare the highlight around a full bar, a short bar and an empty month with the pointer and keyboard on desktop and mobile.
 - [ ] **Verify after review** — Compare both annual layouts and use Replay charts in [Banners, totals and charts](http://localhost:3000/design-system#s-analytics). Review first appearance, range and currency changes, point focus, single-point series and reduced motion. Adjust Chart rise from baseline in Timings, initially 720 ms.
+
+### Home review · 12 December 2026
+
+- [x] Render the filing countdown as plain text. Keep NumberFlow on monetary totals.
+- [x] Use the shared bento grid for Recent records, the annual limit and their loading placeholders. Let Recent records fill the row when the limit is unavailable.
+- [x] Group filing dates under the return month, emphasize the deadline and separate overdue returns. Show the current period separately when it differs.
+- [x] Use a plus button in Recent records with an accessible Add record label.
+- [ ] **Verify after review** — Open Add record by pointer and keyboard from the plus button.
+- [ ] **Verify after review** — Compare empty and populated cards side by side and stacked. Check the countdown, animated amounts and calendar before opening, during filing and with an overdue return.
+
+### Ledger and workspace review · 12 December 2026
+
+- [x] Match the tax calendar’s outer corners to its inset panels and use the same radius for the animated clip. Document the nested corner rule in `AGENTS.md`.
+- [x] Reduce shared page titles to 30–42 px.
+- [x] Move the version from the sidebar and mobile More drawer to Settings → About.
+- [x] Reduce sidebar brand padding to 15 px above and below in both states, aligning the logo with the toolbar.
+- [ ] **Verify after review** — Inspect calendar corners during opening and closing, including overdue returns. Compare title sizes and both sidebar states. Open About on desktop and mobile.
 
 ## Motion baseline
 
