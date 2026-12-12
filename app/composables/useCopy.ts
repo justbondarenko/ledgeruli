@@ -1,13 +1,23 @@
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 
-/** Copy to clipboard with a short-lived "copied" flag for button feedback. */
-export function useCopy(resetAfterMs = 2000) {
+/** Confirm immediately after the clipboard accepts the exact value. */
+export function useCopy(resetAfterMs = 800) {
   const copied = ref(false)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(() => clearTimeout(timer))
 
-  async function copy(text: string) {
-    await navigator.clipboard.writeText(text)
+  async function copy(text: string, source: Window | null = window) {
+    try {
+      const clipboard = source?.navigator.clipboard
+      if (!clipboard) throw new Error('Clipboard unavailable')
+      await clipboard.writeText(text)
+    } catch (error) {
+      copied.value = false
+      throw error
+    }
+    clearTimeout(timer)
     copied.value = true
-    setTimeout(() => {
+    timer = setTimeout(() => {
       copied.value = false
     }, resetAfterMs)
   }

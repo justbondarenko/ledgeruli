@@ -39,26 +39,13 @@ async function retry() {
       :aria-disabled="pending"
       @click="retry"
     >
-      <span class="retry-icon grid size-4" aria-hidden="true">
-        <RefreshCw class="size-4" :class="{ 'opacity-0': showRing }" />
-        <StatusIcon v-if="showRing" kind="button" class="size-4 motion-safe:motion-enter" />
-      </span>
-      <span aria-hidden="true" class="grid">
-        <span class="col-start-1 row-start-1" :class="{ invisible: showRing }">{{ label }}</span>
-        <span class="col-start-1 row-start-1" :class="{ invisible: !showRing }">Retrying…</span>
-      </span>
+      <ActionIcon :icon="RefreshCw" :loading="showRing" />
+      <ActionLabel :label="label" pending-label="Retrying…" :loading="showRing" />
     </Button>
   </span>
 </template>
 
 <style scoped>
-.retry-icon > svg {
-  grid-area: 1 / 1;
-  transition: opacity var(--motion-control);
-}
-button[aria-busy='true'] {
-  cursor: progress;
-}
 button.inline-retry {
   color: inherit;
   text-decoration: underline;

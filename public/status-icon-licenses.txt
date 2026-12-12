@@ -25,7 +25,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Material Line Icons (@iconify-json/line-md 1.2.16)
 https://github.com/cyberalien/line-md
-alert-loop, confirm-circle
+alert-loop, confirm-circle, computer, sunny, moon-simple, trash, cancel, telegram, download
 
 MIT License
 
