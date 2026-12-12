@@ -3,6 +3,7 @@
 @import 'vue-sonner/style.css' layer(components);
 @import './controls.css';
 @import './workspace.css';
+@import './rows.css';
 
 @font-face {
   font-family: Inter;
@@ -45,6 +46,7 @@
   --input: #c9c9cd;
   --ring: var(--cobalt);
   --sidebar: #000;
+  --sidebar-hover: #16181a;
   --sidebar-foreground: #fff;
   --sidebar-primary: #fff;
   --sidebar-primary-foreground: #000;
@@ -53,14 +55,66 @@
   --sidebar-border: rgb(255 255 255 / 14%);
   --sidebar-ring: #9ba0ff;
   --radius: 20px;
+
   --ease-studio: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --motion-shift: 320ms var(--ease-studio);
+  --motion-press-duration: 100ms;
+  --motion-press: var(--motion-press-duration) var(--ease-studio);
+  --motion-control-duration: 160ms;
+  --motion-control: var(--motion-control-duration) ease;
+  --motion-menu-duration: 150ms;
+  --motion-menu-exit-duration: 120ms;
+  --motion-enter-duration: 180ms;
+  --motion-enter: var(--motion-enter-duration) ease-out;
+  --motion-exit-duration: 140ms;
+  --motion-exit: var(--motion-exit-duration) ease-in;
+  --motion-attention-duration: 200ms;
+  --motion-attention: var(--motion-attention-duration) var(--ease-studio);
+  --motion-chart-duration: 340ms;
+  --motion-chart-enter-duration: 720ms;
+  --motion-row-duration: 240ms;
+  --motion-bento-duration: 260ms;
+  --motion-bento-stagger-duration: 70ms;
+  --motion-page-duration: 220ms;
+  --motion-page-exit-duration: 120ms;
+  --motion-page: var(--motion-page-duration) var(--ease-studio);
+  --motion-enter-up-duration: 260ms;
+  --motion-enter-up: var(--motion-enter-up-duration) var(--ease-studio);
+  --motion-panel-enter-duration: 300ms;
+  --motion-panel-enter: var(--motion-panel-enter-duration) var(--ease-studio);
+  --motion-panel-exit-duration: 180ms;
+  --motion-panel-exit: var(--motion-panel-exit-duration) ease-in;
+  --motion-shift-duration: 320ms;
+  --motion-shift: var(--motion-shift-duration) var(--ease-studio);
+  --motion-sidebar-duration: 264ms;
+  --motion-skeleton-duration: 1600ms;
+  --motion-skeleton: var(--motion-skeleton-duration) ease-in-out infinite;
+  --motion-art-duration: 700ms;
+  --motion-art: var(--motion-art-duration) var(--ease-studio);
+  --motion-mesh-duration: 12000ms;
+  --motion-mesh: var(--motion-mesh-duration) linear infinite alternate;
+  --motion-spinner-duration: 1000ms;
+  --motion-ring-duration: 1500ms;
+  --motion-dots-duration: 1050ms;
+  --motion-blocks-duration: 2400ms;
+  --motion-alert-duration: 3000ms;
+  --motion-confirm-duration: 800ms;
+  --motion-action-result-duration: 540ms;
+  --motion-theme-icon-duration: 1000ms;
+  --motion-number-enter-duration: 640ms;
+  --motion-number-update-duration: 260ms;
+  --default-transition-duration: var(--motion-control-duration);
+  --animate-spin: spin var(--motion-spinner-duration) linear infinite;
 }
 
 @media screen {
+  html {
+    scrollbar-gutter: stable;
+  }
   :root.dark {
     color-scheme: dark;
     --canvas: #101113;
+    --sidebar: #30343e;
+    --sidebar-hover: #414652;
     --card: #191b1e;
     --popover: #232529;
     --secondary: #27292e;
@@ -219,19 +273,21 @@
   }
 }
 @utility skeleton-loading {
-  animation: skeleton-sweep 1.6s ease-in-out infinite;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    animation: skeleton-sweep var(--motion-skeleton);
+  }
 }
 @utility motion-enter {
-  animation: quiet-fade 180ms ease-out both;
+  animation: quiet-fade var(--motion-enter) both;
 }
 @utility motion-enter-up {
-  animation: fade-up 260ms var(--ease-studio) both;
+  animation: fade-up var(--motion-enter-up) both;
 }
 @utility motion-exit {
-  animation: quiet-fade 140ms ease-in reverse both;
+  animation: quiet-fade var(--motion-exit) reverse both;
 }
 @utility motion-attention {
-  animation: fade-up 200ms var(--ease-studio);
+  animation: fade-up var(--motion-attention);
 }
 @media (prefers-reduced-motion: reduce) {
   *,

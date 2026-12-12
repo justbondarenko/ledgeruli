@@ -83,7 +83,7 @@ const backgroundImage = layers
 }
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .overview-mesh {
-    animation: overview-mesh-travel 12s linear infinite alternate;
+    animation: overview-mesh-travel var(--motion-mesh);
   }
 }
 @keyframes overview-mesh-travel {

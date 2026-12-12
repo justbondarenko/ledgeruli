@@ -1,21 +1,22 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { Plus, Trash2 } from '@lucide/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { BankAccount } from '#shared/schemas/profile'
 import type { Client } from '#shared/schemas/client'
 import type { Currency } from '#shared/schemas/record'
 import type { Invoice, InvoiceDocument, InvoiceItem } from '#shared/schemas/invoice'
 import { invoiceInputSchema } from '#shared/schemas/invoice'
 import { dueDateDefault, todayIso } from '#shared/utils/dates'
-import { formatCurrency } from '#shared/utils/currency'
 import { invoiceTotal } from '#shared/utils/invoice'
 import DatePicker from '@/components/DatePicker.vue'
 import ClientDialog from '@/components/client/ClientDialog.vue'
 import InvoiceDocumentView from '@/components/invoice/Document.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -69,6 +70,18 @@ const localClients = ref<Client[]>([...props.clients])
 
 function blankItem(): EditorItem {
   return { id: crypto.randomUUID(), title: '', description: '', amount: '' }
+}
+
+function removeItem(index: number, event: MouseEvent) {
+  const button = event.currentTarget as HTMLButtonElement
+  const row = button.closest('[data-invoice-line]')
+  if (row && document.activeElement === button) {
+    const next = row.nextElementSibling?.matches('[data-invoice-line]')
+      ? row.nextElementSibling
+      : row.previousElementSibling
+    next?.querySelector('input')?.focus({ preventScroll: true })
+  }
+  items.value.splice(index, 1)
 }
 
 // Only while the due date is still the default: once it has been set by hand,
@@ -191,7 +204,7 @@ async function save() {
         })
       : await $fetch<Invoice>('/api/invoices', { method: 'POST', body: parsed.data })
 
-    toast.success('Draft saved.')
+    showSuccessToast('Draft saved.')
     await navigateTo(`/invoices/${saved.id}`)
   } catch (error) {
     const payload = error as { data?: { data?: { error?: { message?: string } } } }
@@ -206,16 +219,21 @@ async function save() {
   <div class="flex w-full flex-col gap-lg">
     <PageHeader :title="invoice ? 'Edit draft' : 'New invoice'">
       <template #actions>
-        <Button
+        <ActionButton
+          action="cancel"
+          label="Cancel"
           size="lg"
           variant="outline"
           @click="navigateTo(invoice ? `/invoices/${invoice.id}` : '/invoices')"
-        >
-          Cancel
-        </Button>
-        <Button size="lg" :disabled="saving" data-testid="invoice-save" @click="save">
-          {{ saving ? 'Saving…' : 'Save draft' }}
-        </Button>
+        />
+        <ActionButton
+          size="lg"
+          label="Save draft"
+          :loading="saving"
+          pending-label="Saving…"
+          data-testid="invoice-save"
+          @click="save"
+        />
       </template>
     </PageHeader>
 
@@ -229,7 +247,7 @@ async function save() {
       class="xl:hidden"
       @update:model-value="(value) => (mobileView = value as 'form' | 'preview')"
     >
-      <TabsList class="w-full">
+      <TabsList v-segment class="w-full">
         <TabsTrigger value="form" class="flex-1" data-testid="editor-tab-form">Form</TabsTrigger>
         <TabsTrigger value="preview" class="flex-1" data-testid="editor-tab-preview">
           Preview
@@ -263,7 +281,12 @@ async function save() {
             <Field :data-invalid="Boolean(errors.clientId)">
               <FieldLabel for="invoice-client">Bill to</FieldLabel>
               <Select :model-value="form.clientId" @update:model-value="onClientChange">
-                <SelectTrigger id="invoice-client" data-testid="invoice-client">
+                <SelectTrigger
+                  id="invoice-client"
+                  data-testid="invoice-client"
+                  :aria-invalid="Boolean(errors.clientId)"
+                  aria-describedby="invoice-client-feedback"
+                >
                   <SelectValue placeholder="Choose a client" />
                 </SelectTrigger>
                 <SelectContent>
@@ -275,7 +298,7 @@ async function save() {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <FieldError :errors="[errors.clientId]" />
+              <FieldFeedback id="invoice-client-feedback" :error="errors.clientId" />
             </Field>
 
             <Field v-if="bankAccounts.length > 1">
@@ -308,9 +331,10 @@ async function save() {
                 id="invoice-issue-date"
                 v-model="form.issueDate"
                 :invalid="Boolean(errors.issueDate)"
+                aria-describedby="invoice-issue-date-feedback"
                 data-testid="invoice-issue-date"
               />
-              <FieldError :errors="[errors.issueDate]" />
+              <FieldFeedback id="invoice-issue-date-feedback" :error="errors.issueDate" />
             </Field>
 
             <Field :data-invalid="Boolean(errors.dueDate)">
@@ -322,6 +346,7 @@ async function save() {
                 :model-value="form.dueDate"
                 :min="form.issueDate"
                 :invalid="Boolean(errors.dueDate)"
+                aria-describedby="invoice-due-date-feedback"
                 data-testid="invoice-due-date"
                 @update:model-value="
                   (value) => {
@@ -330,7 +355,7 @@ async function save() {
                   }
                 "
               />
-              <FieldError :errors="[errors.dueDate]" />
+              <FieldFeedback id="invoice-due-date-feedback" :error="errors.dueDate" wrap />
             </Field>
 
             <Field>
@@ -356,46 +381,51 @@ async function save() {
             <CardTitle>Items</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-base">
-            <div
-              v-for="(item, index) in items"
-              :key="item.id"
-              class="flex flex-col gap-sm rounded-md border border-border p-base"
-              data-testid="invoice-item-row"
-            >
-              <div class="flex items-start gap-sm">
-                <Input
-                  v-model="item.title"
-                  placeholder="Title"
-                  class="flex-1"
-                  :data-testid="`item-title-${index}`"
+            <MotionRows>
+              <div
+                v-for="(item, index) in items"
+                :key="item.id"
+                class="flex flex-col gap-sm rounded-md border border-border p-base"
+                data-invoice-line
+                data-testid="invoice-item-row"
+                role="group"
+                aria-describedby="invoice-items-feedback"
+              >
+                <div class="flex items-start gap-sm">
+                  <Input
+                    v-model="item.title"
+                    placeholder="Title"
+                    class="flex-1"
+                    :data-testid="`item-title-${index}`"
+                  />
+                  <Input
+                    v-model="item.amount"
+                    placeholder="0.00"
+                    inputmode="decimal"
+                    class="w-[120px]"
+                    :data-testid="`item-amount-${index}`"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    :disabled="items.length === 1"
+                    :data-testid="`item-remove-${index}`"
+                    @click="removeItem(index, $event)"
+                  >
+                    <Trash2 class="size-4" />
+                    <span class="sr-only">Remove item {{ index + 1 }}</span>
+                  </Button>
+                </div>
+                <Textarea
+                  v-model="item.description"
+                  placeholder="Description (optional)"
+                  rows="2"
+                  :data-testid="`item-description-${index}`"
                 />
-                <Input
-                  v-model="item.amount"
-                  placeholder="0.00"
-                  inputmode="decimal"
-                  class="w-[120px]"
-                  :data-testid="`item-amount-${index}`"
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  :disabled="items.length === 1"
-                  :data-testid="`item-remove-${index}`"
-                  @click="items.splice(index, 1)"
-                >
-                  <Trash2 class="size-4" />
-                  <span class="sr-only">Remove item {{ index + 1 }}</span>
-                </Button>
               </div>
-              <Textarea
-                v-model="item.description"
-                placeholder="Description (optional)"
-                rows="2"
-                :data-testid="`item-description-${index}`"
-              />
-            </div>
+            </MotionRows>
 
-            <FieldError :errors="[errors.items]" />
+            <FieldFeedback id="invoice-items-feedback" :error="errors.items" />
 
             <div class="flex items-center justify-between">
               <Button
@@ -411,7 +441,7 @@ async function save() {
                 class="tabular-nums text-body-md font-semibold"
                 data-testid="invoice-running-total"
               >
-                {{ formatCurrency(total, form.currency) }}
+                <MoneyValue :amount="total" :currency="form.currency" motion="live" />
               </span>
             </div>
           </CardContent>

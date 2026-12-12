@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { ArrowUpRight } from '@lucide/vue'
 import { useElementSize } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
@@ -147,6 +148,7 @@ const activeSeries = computed(() => {
   return {
     code,
     summary,
+    key: `${code}-${first.month}-${last.month}`,
     points,
     yTicks,
     polyline,
@@ -212,7 +214,7 @@ function tooltipLeftPercent(x: number) {
     <div class="chart-head">
       <h2 class="chart-title">NBG exchange rates</h2>
 
-      <ToggleGroup
+      <ToggleGroup v-segment
         v-if="availableCurrencies.length > 1"
         type="single"
         :model-value="selectedCurrency"
@@ -243,153 +245,164 @@ function tooltipLeftPercent(x: number) {
 
     <template v-if="activeSeries && selectedPoint">
       <div ref="chartWrap" class="fx-stage">
-        <div
-          class="fx-tooltip tabular-nums"
-          :style="{
-            left: `${tooltipLeftPercent(selectedPoint.x)}%`,
-            top: `${Math.max(4, selectedPoint.y - 38)}px`,
-          }"
-          data-testid="fx-hover-tooltip"
-        >
-          <span class="text-muted-foreground">{{ selectedPoint.shortLabel }}</span>
-          <strong>₾ {{ formatRate(selectedPoint.rate) }}</strong>
-        </div>
+        <ChartTransition :series="activeSeries.key">
+          <div
+            data-chart-lift
+            class="fx-tooltip tabular-nums"
+            :style="{
+              '--chart-lift': `${bottomY - selectedPoint.y}px`,
+              left: `${tooltipLeftPercent(selectedPoint.x)}%`,
+              top: `${Math.max(4, selectedPoint.y - 38)}px`,
+            }"
+            data-testid="fx-hover-tooltip"
+          >
+            <span class="text-muted-foreground">{{ selectedPoint.shortLabel }}</span>
+            <strong>₾ {{ formatRate(selectedPoint.rate) }}</strong>
+          </div>
 
-        <svg
-          class="fx-sparkline"
-          :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
-          role="listbox"
-          :aria-label="`${activeSeries.code} to GEL monthly effective exchange rates`"
-          data-testid="fx-line-chart"
-          @pointermove="onSvgPointerMove"
-        >
-          <defs>
-            <linearGradient :id="`fx-fill-${activeSeries.code}`" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
-              <stop offset="100%" stop-color="currentColor" stop-opacity="0.01" />
-            </linearGradient>
-          </defs>
+          <svg
+            class="fx-sparkline"
+            :viewBox="`0 0 ${chartWidth} ${chartHeight}`"
+            role="listbox"
+            :aria-label="`${activeSeries.code} to GEL monthly effective exchange rates`"
+            data-testid="fx-line-chart"
+            @pointermove="onSvgPointerMove"
+          >
+            <defs>
+              <linearGradient :id="`fx-fill-${activeSeries.key}`" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="currentColor" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
 
-          <!-- Y-axis gridlines & tick labels -->
-          <g class="fx-y-axis" data-testid="fx-y-axis">
-            <line
-              :x1="axisLeft"
-              :y1="topY"
-              :x2="axisLeft"
-              :y2="bottomY"
-              class="fx-axis-line"
-            />
-            <g v-for="tick in activeSeries.yTicks" :key="tick.y">
+            <!-- Y-axis gridlines & tick labels -->
+            <g class="fx-y-axis" data-testid="fx-y-axis">
               <line
                 :x1="axisLeft"
-                :y1="tick.y"
-                :x2="chartWidth - padRight"
-                :y2="tick.y"
-                :class="tick.y === bottomY ? 'fx-axis-line' : 'fx-grid-line'"
+                :y1="topY"
+                :x2="axisLeft"
+                :y2="bottomY"
+                class="fx-axis-line"
+              />
+              <g v-for="tick in activeSeries.yTicks" :key="tick.y">
+                <line
+                  :x1="axisLeft"
+                  :y1="tick.y"
+                  :x2="chartWidth - padRight"
+                  :y2="tick.y"
+                  :class="tick.y === bottomY ? 'fx-axis-line' : 'fx-grid-line'"
+                />
+                <text
+                  :x="axisLeft - 10"
+                  :y="tick.y + 4"
+                  text-anchor="end"
+                  class="fx-tick-label"
+                >
+                  ₾ {{ tick.value }}
+                </text>
+              </g>
+            </g>
+
+            <!-- Area & trend line -->
+            <g data-chart-grow :style="{ transformOrigin: `0 ${bottomY}px` }">
+              <path
+                v-if="activeSeries.areaPath"
+                :d="activeSeries.areaPath"
+                :fill="`url(#fx-fill-${activeSeries.key})`"
+              />
+
+              <polyline
+                v-if="activeSeries.points.length > 1"
+                fill="none"
+                stroke="currentColor"
+                vector-effect="non-scaling-stroke"
+                stroke-width="2.25"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                :points="activeSeries.polyline"
+              />
+            </g>
+
+            <!-- Active crosshair lines -->
+            <line
+              :x1="selectedPoint.x"
+              :y1="topY"
+              :x2="selectedPoint.x"
+              :y2="bottomY"
+              class="fx-crosshair"
+              data-testid="fx-crosshair"
+            />
+            <line
+              data-chart-lift
+              :style="{ '--chart-lift': `${bottomY - selectedPoint.y}px` }"
+              :x1="axisLeft"
+              :y1="selectedPoint.y"
+              :x2="selectedPoint.x"
+              :y2="selectedPoint.y"
+              class="fx-crosshair"
+            />
+
+            <!-- X-axis ticks, labels, and interactive points -->
+            <g
+              v-for="pt in activeSeries.points"
+              :key="pt.month"
+              role="option"
+              tabindex="0"
+              class="fx-point-group"
+              :aria-selected="pt.month === selectedPoint.month"
+              :aria-label="`${formatPeriod(pt.month)}: GEL ${formatRate(pt.rate)}`"
+              :data-testid="`fx-point-${pt.month}`"
+              @mouseenter="focusedMonth = pt.month"
+              @focus="focusedMonth = pt.month"
+              @click="focusedMonth = pt.month"
+            >
+              <line
+                :x1="pt.x"
+                :y1="bottomY"
+                :x2="pt.x"
+                :y2="bottomY + 5"
+                class="fx-axis-line"
               />
               <text
-                :x="axisLeft - 10"
-                :y="tick.y + 4"
-                text-anchor="end"
-                class="fx-tick-label"
+                :x="pt.x"
+                :y="bottomY + 21"
+                text-anchor="middle"
+                class="fx-x-label"
+                :data-active="pt.month === selectedPoint.month"
               >
-                ₾ {{ tick.value }}
+                {{ pt.shortLabel }}
               </text>
+
+              <g data-chart-lift :style="{ '--chart-lift': `${bottomY - pt.y}px` }">
+                <!-- Generous invisible hover/click target -->
+                <circle :cx="pt.x" :cy="pt.y" r="16" fill="transparent" />
+
+                <circle
+                  v-if="pt.month === selectedPoint.month"
+                  :cx="pt.x"
+                  :cy="pt.y"
+                  r="9"
+                  fill="currentColor"
+                  fill-opacity="0.18"
+                />
+                <circle
+                  :cx="pt.x"
+                  :cy="pt.y"
+                  :r="pt.month === selectedPoint.month ? 5.5 : 4"
+                  fill="currentColor"
+                  class="fx-dot"
+                />
+              </g>
             </g>
-          </g>
-
-          <!-- Area & trend line -->
-          <path
-            v-if="activeSeries.areaPath"
-            :d="activeSeries.areaPath"
-            :fill="`url(#fx-fill-${activeSeries.code})`"
-          />
-
-          <polyline
-            v-if="activeSeries.points.length > 1"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.25"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            :points="activeSeries.polyline"
-          />
-
-          <!-- Active crosshair lines -->
-          <line
-            :x1="selectedPoint.x"
-            :y1="topY"
-            :x2="selectedPoint.x"
-            :y2="bottomY"
-            class="fx-crosshair"
-            data-testid="fx-crosshair"
-          />
-          <line
-            :x1="axisLeft"
-            :y1="selectedPoint.y"
-            :x2="selectedPoint.x"
-            :y2="selectedPoint.y"
-            class="fx-crosshair"
-          />
-
-          <!-- X-axis ticks, labels, and interactive points -->
-          <g
-            v-for="pt in activeSeries.points"
-            :key="pt.month"
-            role="option"
-            tabindex="0"
-            class="fx-point-group"
-            :aria-selected="pt.month === selectedPoint.month"
-            :aria-label="`${formatPeriod(pt.month)}: GEL ${formatRate(pt.rate)}`"
-            :data-testid="`fx-point-${pt.month}`"
-            @mouseenter="focusedMonth = pt.month"
-            @focus="focusedMonth = pt.month"
-            @click="focusedMonth = pt.month"
-          >
-            <line
-              :x1="pt.x"
-              :y1="bottomY"
-              :x2="pt.x"
-              :y2="bottomY + 5"
-              class="fx-axis-line"
-            />
-            <text
-              :x="pt.x"
-              :y="bottomY + 21"
-              text-anchor="middle"
-              class="fx-x-label"
-              :data-active="pt.month === selectedPoint.month"
-            >
-              {{ pt.shortLabel }}
-            </text>
-
-            <!-- Generous invisible hover/click target -->
-            <circle :cx="pt.x" :cy="pt.y" r="16" fill="transparent" />
-
-            <circle
-              v-if="pt.month === selectedPoint.month"
-              :cx="pt.x"
-              :cy="pt.y"
-              r="9"
-              fill="currentColor"
-              fill-opacity="0.18"
-            />
-            <circle
-              :cx="pt.x"
-              :cy="pt.y"
-              :r="pt.month === selectedPoint.month ? 5.5 : 4"
-              fill="currentColor"
-              class="fx-dot"
-            />
-          </g>
-        </svg>
+          </svg>
+        </ChartTransition>
       </div>
 
       <!-- Matching MonthlyTurnoverChart detail bar -->
       <div class="bucket-detail" data-testid="fx-selected-detail">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="font-medium">{{ formatPeriod(selectedPoint.month) }}</span>
+            <span :key="selectedPoint.month" class="font-medium motion-safe:motion-enter">{{ formatPeriod(selectedPoint.month) }}</span>
             <span class="fx-pair-chip">{{ activeSeries.code }} → GEL</span>
           </div>
           <NuxtLink
@@ -397,7 +410,7 @@ function tooltipLeftPercent(x: number) {
             class="inline-flex items-center gap-1 text-label-md font-medium text-muted-foreground hover:text-foreground hover:underline"
           >
             <span>
-              {{ selectedPoint.transactionCount }}
+              <AnimatedNumber :value="selectedPoint.transactionCount" />
               {{ selectedPoint.transactionCount === 1 ? 'record' : 'records' }}
             </span>
             <ArrowUpRight :size="14" aria-hidden="true" />
@@ -408,13 +421,13 @@ function tooltipLeftPercent(x: number) {
           <div>
             <dt>Month’s rate</dt>
             <dd class="tabular-nums" data-testid="fx-selected-rate">
-              ₾ {{ formatRate(selectedPoint.rate) }}
+              ₾ <AnimatedNumber :value="formatRate(selectedPoint.rate)" live />
             </dd>
           </div>
           <div>
             <dt>{{ activeSeries.code }} received</dt>
             <dd>
-              <MoneyValue :amount="selectedPoint.amount" :currency="activeSeries.code" />
+              <MoneyValue motion="live" :amount="selectedPoint.amount" :currency="activeSeries.code" />
             </dd>
           </div>
           <div>
@@ -427,14 +440,14 @@ function tooltipLeftPercent(x: number) {
                   : undefined
               "
             >
-              ₾ {{ formatRate(activeSeries.summary.weightedAvgRate) }}
+              ₾ <AnimatedNumber :value="formatRate(activeSeries.summary.weightedAvgRate)" />
             </dd>
           </div>
           <div>
             <dt>Lowest – highest</dt>
             <dd class="tabular-nums">
-              ₾ {{ formatRate(activeSeries.summary.minRate) }} – ₾
-              {{ formatRate(activeSeries.summary.maxRate) }}
+              ₾ <AnimatedNumber :value="formatRate(activeSeries.summary.minRate)" /> – ₾
+              <AnimatedNumber :value="formatRate(activeSeries.summary.maxRate)" />
             </dd>
           </div>
         </dl>
@@ -559,7 +572,12 @@ function tooltipLeftPercent(x: number) {
   cursor: pointer;
   outline: none;
 }
+.fx-point-group:focus-visible .fx-dot {
+  stroke: var(--foreground);
+  stroke-width: 3;
+}
 .fx-dot {
+  transition: r var(--motion-control), stroke var(--motion-control);
   stroke: var(--card);
   stroke-width: 2;
 }

@@ -11,6 +11,7 @@ import {
 
 defineProps<{
   open: boolean
+  handoff?: boolean
   record: LedgerRecord | null
 }>()
 
@@ -28,7 +29,7 @@ function onSaved(record: LedgerRecord) {
 
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-[540px]" data-testid="edit-dialog">
+    <DialogContent :data-record-handoff="handoff" class="max-h-[90vh] overflow-y-auto sm:max-w-[540px]" data-testid="edit-dialog">
       <DialogHeader>
         <DialogTitle>Edit record</DialogTitle>
         <DialogDescription class="sr-only">Edit income record details</DialogDescription>

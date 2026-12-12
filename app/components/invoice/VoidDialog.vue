@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Invoice } from '#shared/schemas/invoice'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -42,7 +41,7 @@ async function confirm() {
       method: 'POST',
       body: { reason: reason.value },
     })
-    toast.success('Invoice voided.')
+    showSuccessToast('Invoice voided.')
     emit('voided', voided)
     emit('update:open', false)
   } catch (error) {
@@ -58,7 +57,7 @@ async function confirm() {
   <Dialog :open="open" @update:open="emit('update:open', $event)">
     <DialogContent class="sm:max-w-[480px]" data-testid="void-dialog">
       <DialogHeader>
-        <DialogTitle>Void {{ invoice.number }}?</DialogTitle>
+        <DangerTitle :pending="voiding">Void {{ invoice.number }}?</DangerTitle>
         <DialogDescription>
           The invoice keeps its number and stays in the list, marked void. This cannot be undone.
         </DialogDescription>
@@ -72,23 +71,21 @@ async function confirm() {
       </Field>
 
       <DialogFooter class="gap-sm sm:gap-0">
-        <Button
-          type="button"
+        <ActionButton
+          action="cancel"
+          label="Cancel"
           variant="outline"
           :disabled="voiding"
           @click="emit('update:open', false)"
-        >
-          Cancel
-        </Button>
-        <Button
-          type="button"
+        />
+        <ActionButton
           variant="destructive"
-          :disabled="voiding"
+          label="Void invoice"
+          :loading="voiding"
+          pending-label="Voiding…"
           data-testid="confirm-void"
           @click="confirm"
-        >
-          {{ voiding ? 'Voiding…' : 'Void invoice' }}
-        </Button>
+        />
       </DialogFooter>
     </DialogContent>
   </Dialog>

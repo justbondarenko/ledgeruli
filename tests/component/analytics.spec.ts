@@ -92,24 +92,31 @@ beforeEach(() => {
 })
 
 describe('analytics page', () => {
-  it('renders both thresholds, accountant VAT warning, tax reserve, turnover bars, and FX trends', async () => {
+  it('renders both thresholds, accountant VAT warning, annual totals, turnover bars and FX trends', async () => {
     const page = await mountSuspended(AnalyticsPage)
 
     expect(page.get('h1').text()).toBe('Analytics')
     expect(page.find('[data-slot="page-header"] p').exists()).toBe(false)
+    expect(page.find('[data-slot="page-header"] .page-eyebrow').exists()).toBe(false)
 
     const sbs = page.get('[data-testid="sbs-threshold-card"]')
-    expect(sbs.get('[data-testid="threshold-percent"]').text()).toBe('17%')
+    const progress = sbs.get('[role="progressbar"]')
+    expect(progress.get('[data-testid="threshold-percent"]').text()).toBe('17%')
+    expect(progress.attributes('aria-valuetext')).toBe('17%')
     expect(sbs.get('[data-testid="threshold-remaining"]').text()).toContain('₾ 415,000.00')
 
     const vat = page.get('[data-testid="vat-threshold-card"]')
     expect(vat.attributes('data-severity')).toBe('warning')
     expect(vat.get('[data-testid="threshold-note"]').text()).toContain('accountant')
 
-    const reserve = page.get('[data-testid="tax-reserve-card"]')
-    expect(reserve.get('[data-testid="tax-reserve-total"]').text()).toContain('₾ 850.00')
-    expect(reserve.get('[data-testid="tax-reserve-closed"]').text()).toContain('₾ 820.00')
-    expect(reserve.get('[data-testid="tax-reserve-accruing"]').text()).toContain('₾ 30.00')
+    expect(page.find('[data-testid="tax-reserve-card"]').exists()).toBe(false)
+    const totals = page.get('[data-testid="year-summary-grid"]')
+    expect(totals.findAll('article').map((card) => card.attributes('data-testid'))).toEqual([
+      'ytd-usd', 'ytd-eur', 'ytd-gel', 'ytd-tax', 'ytd-count',
+    ])
+    expect(totals.get('[data-testid="ytd-gel"]').text()).toContain('85,000.00')
+    expect(totals.get('[data-testid="ytd-tax"]').text()).toContain('850.00')
+    expect(totals.get('[data-testid="ytd-eur"]').text()).toContain('1,000.00')
 
     expect(page.findAll('[data-testid="turnover-bars"] > button')).toHaveLength(12)
     expect(page.get('[data-testid="fx-y-axis"]').exists()).toBe(true)

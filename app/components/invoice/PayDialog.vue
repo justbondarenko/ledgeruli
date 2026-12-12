@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Invoice } from '#shared/schemas/invoice'
 import type { Currency, LedgerRecord } from '#shared/schemas/record'
 import { invoicePaySchema } from '#shared/schemas/invoice'
@@ -8,7 +9,6 @@ import { formatCurrency } from '#shared/utils/currency'
 import { todayIso } from '#shared/utils/dates'
 import { multiplyDecimals } from '#shared/utils/decimal'
 import DatePicker from '@/components/DatePicker.vue'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -105,7 +105,7 @@ async function confirm() {
       `/api/invoices/${props.invoice.id}/pay`,
       { method: 'POST', body: parsed.data },
     )
-    toast.success('Marked paid, and added to the ledger.')
+    showSuccessToast('Marked paid, and added to the ledger.')
     emit('paid', invoice)
     emit('update:open', false)
   } catch (error) {
@@ -137,12 +137,16 @@ async function confirm() {
               v-model="form.amountReceived"
               inputmode="decimal"
               data-testid="pay-amount"
+              :aria-invalid="Boolean(errors.amountReceived)"
+              aria-describedby="pay-amount-feedback"
             />
             <!-- Prefilled with the total, but fees and the spread come off. -->
-            <FieldDescription>
-              Invoiced {{ formatCurrency(invoice.total, invoice.currency) }}.
-            </FieldDescription>
-            <FieldError :errors="[errors.amountReceived]" />
+            <FieldFeedback
+              id="pay-amount-feedback"
+              wrap
+              :error="errors.amountReceived"
+              :hint="`Invoiced ${formatCurrency(invoice.total, invoice.currency)}.`"
+            />
           </Field>
 
           <Field>
@@ -164,38 +168,43 @@ async function confirm() {
 
         <Field :data-invalid="Boolean(errors.date)">
           <FieldLabel for="pay-date">Date received</FieldLabel>
-          <DatePicker id="pay-date" v-model="form.date" :max="today" data-testid="pay-date" />
-          <FieldError :errors="[errors.date]" />
+          <DatePicker
+            id="pay-date"
+            v-model="form.date"
+            :max="today"
+            :invalid="Boolean(errors.date)"
+            aria-describedby="pay-date-feedback"
+            data-testid="pay-date"
+          />
+          <FieldFeedback id="pay-date-feedback" :error="errors.date" />
         </Field>
 
-        <p
-          class="rounded-md border border-border bg-muted/50 p-base text-body-sm"
+        <RateFeedback
+          payment
+          :currency="form.currency"
+          :rate="rate"
+          :converted="gelAmount"
+          :pending="open && rate === null && !rateError"
+          :failed="rateError"
           data-testid="pay-conversion"
-        >
-          <span v-if="rateError" class="text-destructive">
-            No NBG rate for that date yet. Try another date.
-          </span>
-          <span v-else-if="gelAmount">
-            1 {{ form.currency }} = {{ rate }} GEL —
-            <strong class="text-foreground">{{ formatCurrency(gelAmount, 'GEL') }}</strong>
-            will be recorded in the ledger.
-          </span>
-          <span v-else class="text-muted-foreground">Fetching the rate…</span>
-        </p>
+        />
       </div>
 
       <DialogFooter class="gap-sm sm:gap-0">
-        <Button
-          type="button"
+        <ActionButton
+          action="cancel"
+          label="Cancel"
           variant="outline"
           :disabled="saving"
           @click="emit('update:open', false)"
-        >
-          Cancel
-        </Button>
-        <Button type="button" :disabled="saving" data-testid="confirm-pay" @click="confirm">
-          {{ saving ? 'Recording…' : 'Mark paid' }}
-        </Button>
+        />
+        <ActionButton
+          label="Mark paid"
+          :loading="saving"
+          pending-label="Recording…"
+          data-testid="confirm-pay"
+          @click="confirm"
+        />
       </DialogFooter>
     </DialogContent>
   </Dialog>

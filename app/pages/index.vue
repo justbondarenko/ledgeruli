@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vRowChange } from '@/lib/rowChange'
 import { CalendarDays, Plus } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import DeclarationBanner from '@/components/DeclarationBanner.vue'
@@ -25,6 +26,7 @@ const { data, status, error, refresh } = records
 await Promise.all([records, analytics, filings.refresh({ dedupe: 'defer' })])
 const recent = computed(() => data.value?.items.slice(0, 3) ?? [])
 const sbsThreshold = computed(() => analytics.data.value?.thresholds.sbs500k)
+const thresholdYear = computed(() => analytics.data.value?.selectedYear)
 
 const metrics = computed(() => {
   const r = data.value?.totals
@@ -64,8 +66,12 @@ async function onRecordSaved(record: LedgerRecord) {
           <CalendarDays :size="16" aria-hidden="true" />
           <time :datetime="month">{{ monthLabel }}</time>
         </div>
+        <div v-if="error" class="snapshot-error motion-safe:motion-enter">
+          <span role="alert">Could not load this month’s totals.</span>
+          <RetryButton inline label="Try again" :pending="status === 'pending'" @retry="refresh()" />
+        </div>
         <div
-          v-if="status === 'pending'"
+          v-else-if="status === 'pending' && !data"
           class="snapshot-grid"
           role="status"
           aria-label="Loading monthly totals"
@@ -74,15 +80,12 @@ async function onRecordSaved(record: LedgerRecord) {
           <Skeleton
             v-for="i in 3"
             :key="i"
+            aria-hidden="true"
             class="snapshot-skeleton"
             :class="{ 'snapshot-currency': i === 1 }"
           />
         </div>
-        <div v-else-if="error" role="alert" class="snapshot-error">
-          Could not load this month’s totals.
-          <Button variant="link" @click="refresh()">Try again</Button>
-        </div>
-        <dl v-else-if="data" class="snapshot-grid" data-testid="overview-grid">
+        <dl v-else-if="data" class="snapshot-grid motion-safe:motion-enter" data-testid="overview-grid">
           <div
             v-for="metric in metrics"
             :key="metric.key"
@@ -92,7 +95,7 @@ async function onRecordSaved(record: LedgerRecord) {
             <dt class="metric-label">{{ metric.label }}</dt>
             <dd data-testid="stat-card-value">
               <span class="metric-value">
-                <MoneyValue :amount="metric.value" :currency="metric.currency" compact />
+                <MoneyValue motion="enter" :amount="metric.value" :currency="metric.currency" compact />
               </span>
             </dd>
           </div>
@@ -100,71 +103,87 @@ async function onRecordSaved(record: LedgerRecord) {
       </section>
     </DeclarationBanner>
 
-    <div class="overview-lower">
-      <section class="recent-records min-w-0" aria-labelledby="recent-records-title">
-        <div class="recent-records-head">
-          <h2 id="recent-records-title">Recent records</h2>
-          <Button data-testid="add-record-recent" @click="createDialogOpen = true">
-            <Plus data-icon="inline-start" />Add record
-          </Button>
-        </div>
-        <ol v-if="recent.length" class="divide-y divide-border">
-          <li v-for="record in recent" :key="record.id">
-            <NuxtLink
-              :to="{ path: '/ledger', query: { month, record: record.id } }"
-              class="group flex items-center justify-between gap-base rounded-sm py-md"
+    <BentoGrid>
+      <BentoGridCard :cols="sbsThreshold ? 2 : 4">
+        <section class="recent-records min-w-0" aria-labelledby="recent-records-title">
+          <div class="recent-records-head">
+            <h2 id="recent-records-title">Recent records</h2>
+            <Button
+              size="icon"
+              class="size-10"
+              title="Add record"
+              data-testid="add-record-recent"
+              @click="createDialogOpen = true"
             >
-              <div class="min-w-0">
-                <p
-                  class="truncate font-medium underline-offset-4 group-hover:underline"
-                  :title="record.invoiceNumber || record.notes || undefined"
+              <Plus class="size-5" aria-hidden="true" />
+              <span class="sr-only">Add record</span>
+            </Button>
+          </div>
+          <ol v-if="recent.length" class="divide-y divide-border">
+            <MotionRows>
+              <li
+                v-for="record in recent"
+                :key="record.id"
+                v-row-change="JSON.stringify([record.notes, record.amount, record.updatedAt])"
+              >
+                <NuxtLink
+                  :to="{ path: '/ledger', query: { month, record: record.id } }"
+                  class="group flex items-center justify-between gap-base rounded-sm py-md"
                 >
-                  {{ record.invoiceNumber || record.notes || 'Income record' }}
-                </p>
-                <time :datetime="record.date" class="text-label-md text-muted-foreground">{{
-                  formatCalendarDate(record.date)
-                }}</time>
-              </div>
-              <div class="text-end tabular-nums">
-                <p class="font-semibold">
-                  <MoneyValue :amount="record.gelAmount" currency="GEL" compact />
-                </p>
-                <p class="text-label-md text-muted-foreground">
-                  <MoneyValue :amount="record.amount" :currency="record.currency" compact />
-                </p>
-              </div>
+                  <div class="min-w-0">
+                    <p
+                      class="truncate font-medium underline-offset-4 group-hover:underline"
+                      :title="record.invoiceNumber || record.notes || undefined"
+                    >
+                      {{ record.invoiceNumber || record.notes || 'Income record' }}
+                    </p>
+                    <time :datetime="record.date" class="text-label-md text-muted-foreground">{{
+                      formatCalendarDate(record.date)
+                    }}</time>
+                  </div>
+                  <div class="text-end tabular-nums">
+                    <p class="font-semibold">
+                      <MoneyValue :amount="record.gelAmount" currency="GEL" compact />
+                    </p>
+                    <p class="text-label-md text-muted-foreground">
+                      <MoneyValue :amount="record.amount" :currency="record.currency" compact />
+                    </p>
+                  </div>
+                </NuxtLink>
+              </li>
+            </MotionRows>
+          </ol>
+          <p
+            v-else-if="status === 'success'"
+            class="mt-sm text-body-sm text-muted-foreground motion-safe:motion-enter"
+            data-testid="overview-empty-state"
+          >
+            No income recorded for {{ monthLabel }} yet.
+          </p>
+          <Button as-child variant="link" size="sm" class="recent-ledger-link">
+            <NuxtLink :to="{ path: '/ledger', query: { month } }" data-testid="view-in-ledger">
+              View ledger
             </NuxtLink>
-          </li>
-        </ol>
-        <p
-          v-else-if="status === 'success'"
-          class="mt-sm text-body-sm text-muted-foreground"
-          data-testid="overview-empty-state"
+          </Button>
+        </section>
+      </BentoGridCard>
+      <BentoGridCard v-if="sbsThreshold" :cols="2">
+        <ThresholdProgressCard
+          class="overview-limit"
+          :title="`${thresholdYear} 1% tax limit`"
+          :threshold="sbsThreshold"
+          :window-label="`Jan – Dec ${thresholdYear}`"
+          :summary="sbsThreshold.severity === 'normal'"
+          compact
+          to="/analytics"
+          test-id="home-sbs-threshold"
         >
-          No income recorded for {{ monthLabel }} yet.
-        </p>
-        <Button as-child variant="link" size="sm" class="recent-ledger-link">
-          <NuxtLink :to="{ path: '/ledger', query: { month } }" data-testid="view-in-ledger">
-            View ledger
-          </NuxtLink>
-        </Button>
-      </section>
-      <ThresholdProgressCard
-        v-if="analytics.data.value && sbsThreshold"
-        :title="`${analytics.data.value.selectedYear} 1% tax limit`"
-        :threshold="sbsThreshold"
-        :window-label="`Jan – Dec ${analytics.data.value.selectedYear}`"
-        :summary="sbsThreshold.severity === 'normal'"
-        :featured="sbsThreshold.severity !== 'normal'"
-        compact
-        to="/analytics"
-        test-id="home-sbs-threshold"
-      >
-        <template v-if="sbsThreshold.severity !== 'normal'" #background>
-          <OverviewMesh />
-        </template>
-      </ThresholdProgressCard>
-    </div>
+          <template v-if="sbsThreshold.severity !== 'normal'" #background>
+            <OverviewMesh />
+          </template>
+        </ThresholdProgressCard>
+      </BentoGridCard>
+    </BentoGrid>
     <CreateDialog v-model:open="createDialogOpen" @saved="onRecordSaved" />
   </div>
 </template>
@@ -233,20 +252,13 @@ dl.snapshot-grid > :not(.snapshot-currency)::before {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
   min-height: 50px;
   margin-top: 15px;
   font-size: 14px;
 }
-.snapshot-error button {
-  color: white;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.overview-lower {
-  display: grid;
-  align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 16px;
+.overview-limit {
+  justify-content: center;
 }
 .recent-records {
   background: var(--card);

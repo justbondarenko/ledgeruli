@@ -28,6 +28,7 @@ const filingStatus = computed(() => {
 const {
   data: report,
   error,
+  status,
   refresh,
 } = useFetch<MonthlyReport>(() => `/api/reports/${props.period}`, { lazy: true })
 const review = computed(() => (props.review?.month === props.period ? props.review : null))
@@ -62,7 +63,7 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
   <FinancialHero :title="`${formatPeriod(period)} return`" artwork="/declaration-calculator.webp">
     <template #context>
       <span>{{ context }}</span
-      ><span class="hero-status">{{ filingStatus }}</span>
+      ><span class="hero-status"><AnimatedNumber :value="filingStatus" /></span>
     </template>
     <template #actions><slot /></template>
     <dl class="declaration-facts" aria-label="Declaration details">
@@ -76,18 +77,18 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
       <div>
         <dt>Turnover</dt>
         <dd v-if="hasUsd || !hasEur">
-          <MoneyValue v-if="totals" :amount="totals.monthlyUsd" currency="USD" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.monthlyUsd" currency="USD" /><span v-else
             >—</span
           >
         </dd>
         <dd v-if="totals && hasEur">
-          <MoneyValue :amount="totals.monthlyEur" currency="EUR" />
+          <MoneyValue motion="enter" :amount="totals.monthlyEur" currency="EUR" />
         </dd>
       </div>
       <div>
         <dt>Turnover GEL</dt>
         <dd>
-          <MoneyValue v-if="totals" :amount="totals.monthlyGel" currency="GEL" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.monthlyGel" currency="GEL" /><span v-else
             >—</span
           >
         </dd>
@@ -95,7 +96,7 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
       <div>
         <dt>{{ review && !needsVerification ? 'Tax due (1%)' : 'Estimated tax (1%)' }}</dt>
         <dd>
-          <MoneyValue v-if="totals" :amount="totals.taxDueGel" currency="GEL" /><span v-else
+          <MoneyValue motion="enter" v-if="totals" :amount="totals.taxDueGel" currency="GEL" /><span v-else
             >—</span
           >
         </dd>
@@ -104,9 +105,12 @@ const hasEur = computed(() => totals.value && !decimalsEqual(totals.value.monthl
     <p v-if="needsVerification" class="mt-sm text-body-sm" role="status">
       Verify the records to see the filing amounts.
     </p>
-    <p v-else-if="error && !totals" class="mt-sm text-body-sm" role="status">
-      Could not load this return’s totals.
-      <button type="button" class="underline underline-offset-4" @click="refresh()">Retry</button>
+    <p
+      v-else-if="error && !totals"
+      class="mt-sm flex flex-wrap items-center gap-sm text-body-sm motion-safe:motion-enter"
+    >
+      <span role="alert">Could not load this return’s totals.</span>
+      <RetryButton inline :pending="status === 'pending'" @retry="refresh()" />
     </p>
   </FinancialHero>
 </template>

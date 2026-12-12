@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, PictureInPicture2 } from '@lucide/vue'
+import { PictureInPicture2 } from '@lucide/vue'
 import { useEventListener } from '@vueuse/core'
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import { Button } from '@/components/ui/button'
@@ -42,8 +42,8 @@ const opening = ref(false)
 const windowError = ref('')
 const copyError = ref('')
 const copiedKey = ref('')
+const { copied, copy } = useCopy()
 let disposed = false
-let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 onMounted(() => {
   if (window === window.top) {
@@ -63,7 +63,6 @@ useEventListener('pagehide', closeValuesWindow)
 onScopeDispose(() => {
   disposed = true
   closeValuesWindow()
-  clearTimeout(copyTimer)
 })
 
 async function openValuesWindow() {
@@ -114,16 +113,10 @@ async function openValuesWindow() {
 
 async function copyText(key: string, value: string, event: MouseEvent) {
   const button = event.currentTarget as HTMLButtonElement
-  const clipboard = button.ownerDocument.defaultView?.navigator.clipboard
   copyError.value = ''
   try {
-    if (!clipboard) throw new Error('Clipboard unavailable')
-    await clipboard.writeText(value)
+    await copy(value, button.ownerDocument.defaultView)
     copiedKey.value = key
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => {
-      copiedKey.value = ''
-    }, 2000)
   } catch {
     copiedKey.value = ''
     copyError.value = 'Could not copy. Select the amount and copy it manually.'
@@ -152,17 +145,17 @@ async function copyText(key: string, value: string, event: MouseEvent) {
             <CardTitle>Declaration fields</CardTitle>
             <p v-if="valuesWindow" class="text-label-md text-muted-foreground">{{ period }}</p>
           </div>
-          <Button
+          <ActionButton
             v-if="!valuesWindow"
+            :icon="PictureInPicture2"
+            :label="pictureInPicture ? 'Float values' : 'Open values window'"
             variant="outline"
-            :disabled="opening"
+            :loading="opening"
+            pending-label="Opening…"
             @click="openValuesWindow"
-          >
-            <PictureInPicture2 class="size-4" />
-            {{ pictureInPicture ? 'Float values' : 'Open values window' }}
-          </Button>
+          />
         </div>
-        <p v-if="windowError" role="status" class="text-label-md text-destructive">
+        <p v-if="windowError" role="status" class="motion-safe:motion-enter text-label-md text-destructive">
           {{ windowError }}
         </p>
       </CardHeader>
@@ -204,17 +197,16 @@ async function copyText(key: string, value: string, event: MouseEvent) {
                 </span>
               </TableCell>
               <TableCell class="declaration-values-copy text-right align-top">
-                <Button
+                <CopyButton
                   v-if="field.number !== '15'"
                   variant="ghost"
                   size="icon-sm"
-                  :title="`Copy Field ${field.number}`"
+                  :label="`Copy Field ${field.number}`"
                   :data-testid="`assistant-copy-${field.number}`"
                   @click="copyText(field.number, field.amount, $event)"
-                >
-                  <Check v-if="copiedKey === field.number" class="text-success" />
-                  <Copy v-else />
-                </Button>
+                  icon-only
+                  :copied="copied && copiedKey === field.number"
+                />
               </TableCell>
             </TableRow>
             <TableRow
@@ -244,7 +236,7 @@ async function copyText(key: string, value: string, event: MouseEvent) {
           </TableBody>
         </Table>
       </CardContent>
-      <p v-if="copyError" role="status" class="mt-2 px-base text-label-md text-destructive">
+      <p v-if="copyError" role="status" class="motion-safe:motion-enter mt-2 px-base text-label-md text-destructive">
         {{ copyError }}
       </p>
     </Card>

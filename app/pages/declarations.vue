@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { CircleAlert, ClipboardCheck, FileCheck2 } from '@lucide/vue'
+import { vRowChange } from '@/lib/rowChange'
+import { ClipboardCheck, FileCheck2 } from '@lucide/vue'
 import { computed } from 'vue'
 import { formatDate, formatPeriod } from '#shared/utils/dates'
 import EmptyState from '@/components/EmptyState.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
   TableBody,
@@ -39,23 +38,22 @@ const filingContext = computed(() => {
     </DeclarationHero>
 
     <h2 class="text-heading-md">Filed declarations</h2>
-    <div
-      v-if="status === 'pending'"
-      class="flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-4"
-      data-testid="declarations-loading"
-    >
-      <Skeleton class="h-10 w-full rounded-md" />
-      <Skeleton v-for="row in 3" :key="row" class="h-12 w-full rounded-md" />
-    </div>
+    <RetryPanel
+      v-if="error"
+      title="Could not load declarations"
+      description="Try loading the submission history again."
+      :pending="status === 'pending'"
+      data-testid="declarations-error"
+      @retry="refresh()"
+    />
 
-    <Alert v-else-if="error" variant="destructive" data-testid="declarations-error">
-      <CircleAlert />
-      <AlertTitle>Could not load declarations</AlertTitle>
-      <AlertDescription class="flex flex-col gap-sm">
-        <span>Try loading the submission history again.</span>
-        <Button variant="outline" class="w-fit" @click="refresh()">Try again</Button>
-      </AlertDescription>
-    </Alert>
+    <LoadingSection
+      v-else-if="status === 'pending' && !data"
+      section
+      path="/declarations"
+      label="Loading declarations…"
+      data-testid="declarations-loading"
+    />
 
     <EmptyState
       v-else-if="filings.length === 0"
@@ -67,7 +65,7 @@ const filingContext = computed(() => {
 
     <div
       v-else
-      class="overflow-hidden rounded-xl border border-border bg-card"
+      class="overflow-hidden rounded-xl border border-border bg-card motion-safe:motion-enter"
       data-testid="declarations-table"
     >
       <Table class="responsive-table">
@@ -79,21 +77,28 @@ const filingContext = computed(() => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <TableRow v-for="filing in filings" :key="filing.period" data-testid="declaration-row">
-            <TableCell data-label="Period" class="font-medium">{{
-              formatPeriod(filing.period)
-            }}</TableCell>
-            <TableCell data-label="Submitted" class="text-muted-foreground">{{
-              formatDate(filing.filedAt)
-            }}</TableCell>
-            <TableCell data-label="Ledger" class="text-right">
-              <Button as-child variant="ghost" size="sm">
-                <NuxtLink :to="{ path: '/ledger', query: { month: filing.period } }">
-                  View records
-                </NuxtLink>
-              </Button>
-            </TableCell>
-          </TableRow>
+          <MotionRows>
+            <TableRow
+              v-for="filing in filings"
+              :key="filing.period"
+              v-row-change="filing.filedAt"
+              data-testid="declaration-row"
+            >
+              <TableCell data-label="Period" class="font-medium">{{
+                formatPeriod(filing.period)
+              }}</TableCell>
+              <TableCell data-label="Submitted" class="text-muted-foreground">{{
+                formatDate(filing.filedAt)
+              }}</TableCell>
+              <TableCell data-label="Ledger" class="text-right">
+                <Button as-child variant="ghost" size="sm">
+                  <NuxtLink :to="{ path: '/ledger', query: { month: filing.period } }">
+                    View records
+                  </NuxtLink>
+                </Button>
+              </TableCell>
+            </TableRow>
+          </MotionRows>
         </TableBody>
       </Table>
     </div>

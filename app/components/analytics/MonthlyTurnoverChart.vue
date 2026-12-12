@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { ArrowUpRight } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import MoneyValue from '@/components/MoneyValue.vue'
@@ -42,11 +43,11 @@ watch(activeBuckets, (buckets) => {
   }
 })
 
-const selectedBucket = computed(
-  () =>
-    activeBuckets.value.find((b) => b.month === focusedMonth.value) ??
-    activeBuckets.value[activeBuckets.value.length - 1],
-)
+const selectedIndex = computed(() => {
+  const index = activeBuckets.value.findIndex((b) => b.month === focusedMonth.value)
+  return index < 0 ? activeBuckets.value.length - 1 : index
+})
+const selectedBucket = computed(() => activeBuckets.value[selectedIndex.value])
 
 const shortMonthFormat = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' })
 function shortMonthLabel(period: string) {
@@ -66,12 +67,16 @@ function onModeChange(next: unknown) {
 </script>
 
 <template>
-  <section class="chart-card" data-testid="monthly-turnover-chart">
+  <section
+    class="chart-card"
+    :style="{ '--month-index': selectedIndex }"
+    data-testid="monthly-turnover-chart"
+  >
     <div class="chart-head">
       <div>
         <h2 class="chart-title">Monthly income</h2>
       </div>
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         :model-value="mode"
         aria-label="Chart range"
@@ -87,40 +92,47 @@ function onModeChange(next: unknown) {
       </ToggleGroup>
     </div>
 
-    <div
-      class="bars-grid"
-      role="listbox"
-      aria-label="Monthly GEL turnover"
-      data-testid="turnover-bars"
-    >
-      <button
-        v-for="bucket in activeBuckets"
-        :key="bucket.month"
-        type="button"
-        role="option"
-        class="bar-column"
-        :aria-selected="bucket.month === selectedBucket?.month"
-        :aria-label="`${formatPeriod(bucket.month)}: GEL ${bucket.totalGel}`"
-        :data-filed="bucket.filed"
-        :data-empty="bucket.totalGel === '0'"
-        :data-testid="`bar-${bucket.month}`"
-        @click="focusedMonth = bucket.month"
-        @mouseenter="focusedMonth = bucket.month"
+    <ChartTransition :series="`${mode}-${activeBuckets[0]?.month}`">
+      <div
+        class="bars-grid"
+        role="listbox"
+        aria-label="Monthly GEL turnover"
+        data-testid="turnover-bars"
       >
-        <span class="bar-well">
-          <span
-            class="bar-fill"
-            :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
-          />
-        </span>
-        <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
-      </button>
-    </div>
+        <span v-if="selectedBucket" class="month-highlight" aria-hidden="true" />
+        <button
+          v-for="bucket in activeBuckets"
+          :key="bucket.month"
+          type="button"
+          role="option"
+          class="bar-column"
+          :aria-selected="bucket.month === selectedBucket?.month"
+          :aria-label="`${formatPeriod(bucket.month)}: GEL ${bucket.totalGel}`"
+          :data-filed="bucket.filed"
+          :data-empty="bucket.totalGel === '0'"
+          :data-testid="`bar-${bucket.month}`"
+          @click="focusedMonth = bucket.month"
+          @mouseenter="focusedMonth = bucket.month"
+          @focus="focusedMonth = bucket.month"
+        >
+          <span class="bar-frame">
+            <span class="bar-well">
+              <span
+                class="bar-fill"
+                data-chart-grow
+                :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
+              />
+            </span>
+            <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
+          </span>
+        </button>
+      </div>
+    </ChartTransition>
 
     <div v-if="selectedBucket" class="bucket-detail" data-testid="selected-month-detail">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="font-medium">{{ formatPeriod(selectedBucket.month) }}</span>
+          <span :key="selectedBucket.month" class="font-medium motion-safe:motion-enter">{{ formatPeriod(selectedBucket.month) }}</span>
           <span class="filing-chip" :data-filed="selectedBucket.filed">
             {{ selectedBucket.filed ? 'Filed' : 'Unfiled' }}
           </span>
@@ -129,7 +141,7 @@ function onModeChange(next: unknown) {
           :to="{ path: '/ledger', query: { month: selectedBucket.month } }"
           class="inline-flex items-center gap-1 text-label-md font-medium text-muted-foreground hover:text-foreground hover:underline"
         >
-          <span>{{ selectedBucket.transactionCount }} {{ selectedBucket.transactionCount === 1 ? 'record' : 'records' }}</span>
+          <span><AnimatedNumber :value="selectedBucket.transactionCount" /> {{ selectedBucket.transactionCount === 1 ? 'record' : 'records' }}</span>
           <ArrowUpRight :size="14" aria-hidden="true" />
         </NuxtLink>
       </div>
@@ -137,19 +149,19 @@ function onModeChange(next: unknown) {
       <dl class="bucket-metrics">
         <div>
           <dt>Income (GEL)</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalGel" currency="GEL" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalGel" currency="GEL" /></dd>
         </div>
         <div>
           <dt>1% tax</dt>
-          <dd><MoneyValue :amount="selectedBucket.taxDueGel" currency="GEL" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.taxDueGel" currency="GEL" /></dd>
         </div>
         <div>
           <dt>USD</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalUsd" currency="USD" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalUsd" currency="USD" /></dd>
         </div>
         <div v-if="selectedBucket.totalEur !== '0'">
           <dt>EUR</dt>
-          <dd><MoneyValue :amount="selectedBucket.totalEur" currency="EUR" /></dd>
+          <dd><MoneyValue motion="live" :amount="selectedBucket.totalEur" currency="EUR" /></dd>
         </div>
       </dl>
     </div>
@@ -158,9 +170,24 @@ function onModeChange(next: unknown) {
 
 <style scoped>
 .chart-card {
+  container-type: inline-size;
+  --chart-gap: 20px;
+  --bar-gap: clamp(4px, 1vw, 12px);
+  --bar-width: 36px;
+  --bar-radius: 8px;
+  --month-step: calc((100cqi + var(--bar-gap)) / 12);
+  --cell-width: calc(var(--month-step) - var(--bar-gap));
+  --inset: clamp(2px, (var(--cell-width) - var(--bar-width)) / 2, 6px);
+  --frame-width: min(var(--cell-width), var(--bar-width) + 2 * var(--inset));
+  --frame-radius: calc(var(--bar-radius) + var(--inset));
+  --frame-x: calc(var(--month-index) * var(--month-step) + (var(--cell-width) - var(--frame-width)) / 2);
+  /* Split the space at either edge between the curved join and the panel corner. */
+  --detail-radius: 14px;
+  --left-join: clamp(0px, var(--frame-x) / 2, var(--detail-radius));
+  --right-join: clamp(0px, (100cqi - var(--frame-x) - var(--frame-width)) / 2, var(--detail-radius));
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--chart-gap);
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--border);
@@ -192,39 +219,81 @@ function onModeChange(next: unknown) {
   font-weight: 540;
 }
 .bars-grid {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(4px, 1vw, 12px);
+  gap: var(--bar-gap);
   align-items: end;
 }
+.month-highlight {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 auto calc(-1 * var(--chart-gap) - 1px) 0;
+  width: var(--frame-width);
+  transform: translateX(var(--frame-x));
+  border-radius: var(--frame-radius) var(--frame-radius) 0 0;
+  background: var(--muted);
+  transition: transform var(--motion-control);
+}
+.month-highlight::before,
+.month-highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  height: var(--detail-radius);
+  background: radial-gradient(100% 100% at var(--corner) top, transparent 96%, var(--muted) 100%);
+  transition: width var(--motion-control);
+}
+.month-highlight::before {
+  --corner: left;
+  right: 100%;
+  width: var(--left-join);
+}
+.month-highlight::after {
+  --corner: right;
+  left: 100%;
+  width: var(--right-join);
+}
 .bar-column {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  padding: 0;
+}
+/* Keep the whole grid cell interactive while the highlight hugs the bar. */
+.bar-frame {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 6px 2px;
-  border-radius: 12px;
-  background: transparent;
+  width: var(--frame-width);
+  min-width: 0;
+  gap: 6px;
+  padding: var(--inset);
+  border-radius: var(--frame-radius);
 }
-.bar-column:hover,
-.bar-column[aria-selected='true'] {
-  background: var(--muted);
+.bar-column:focus-visible {
+  outline: none;
+}
+.bar-column:focus-visible .bar-frame {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 .bar-well {
   display: flex;
   align-items: flex-end;
   width: 100%;
-  max-width: 36px;
   height: 148px;
-  border-radius: 8px;
+  border-radius: var(--bar-radius);
   background: color-mix(in srgb, var(--border) 45%, transparent);
   overflow: hidden;
 }
 .bar-fill {
   width: 100%;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--bar-radius) var(--bar-radius) 0 0;
   background: var(--cobalt);
-  transition: height var(--motion-shift);
+  transition: height var(--motion-chart-duration) var(--ease-studio), background-color var(--motion-control);
 }
 .bar-column[data-filed='false']:not([data-empty='true']) .bar-fill {
   background: color-mix(in srgb, var(--cobalt) 62%, transparent);
@@ -234,6 +303,7 @@ function onModeChange(next: unknown) {
   font-size: 11px;
   font-weight: 520;
   color: var(--muted-foreground);
+  transition: color var(--motion-control);
 }
 .bar-column[aria-selected='true'] .bar-label {
   color: var(--foreground);
@@ -244,8 +314,9 @@ function onModeChange(next: unknown) {
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: var(--left-join) var(--right-join) var(--detail-radius) var(--detail-radius);
   background: var(--muted);
+  transition: border-radius var(--motion-control);
 }
 .filing-chip {
   font-size: 11px;

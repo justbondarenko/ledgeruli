@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { Printer } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import type { InvoiceStatus } from '#shared/schemas/invoice'
@@ -25,7 +26,7 @@ const printDocument = () => window.print()
           :model-value="status"
           @update:model-value="(value) => (status = value as InvoiceStatus)"
         >
-          <TabsList class="group-data-horizontal/tabs:h-9">
+          <TabsList v-segment class="group-data-horizontal/tabs:h-9">
             <TabsTrigger
               v-for="option in STATUSES"
               :key="option"

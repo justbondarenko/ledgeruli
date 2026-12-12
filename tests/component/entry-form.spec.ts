@@ -84,7 +84,9 @@ describe('entry form', () => {
 
     const button = page.get('button[type="submit"]')
     expect(button.attributes('disabled')).toBeDefined()
-    expect(button.text()).toContain('Fetching rate and saving')
+    expect(button.attributes('aria-busy')).toBe('true')
+    expect(button.attributes('aria-label')).toBe('Save record')
+    expect(button.find('[data-status-icon="button"]').exists()).toBe(false)
 
     await vi.waitFor(() => expect(endpointCalls).toBe(1))
     expect(finish).toBeTypeOf('function')

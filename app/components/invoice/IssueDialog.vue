@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Invoice } from '#shared/schemas/invoice'
 import { formatDate } from '#shared/utils/dates'
-import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,7 @@ async function confirm() {
     const issued = await $fetch<Invoice>(`/api/invoices/${props.invoice.id}/issue`, {
       method: 'POST',
     })
-    toast.success(`Issued as ${issued.number}.`)
+    showSuccessToast(`Issued as ${issued.number}.`)
     emit('issued', issued)
     emit('update:open', false)
   } catch (error) {
@@ -66,17 +66,20 @@ async function confirm() {
       </p>
 
       <DialogFooter class="gap-sm sm:gap-0">
-        <Button
-          type="button"
+        <ActionButton
+          action="cancel"
+          label="Cancel"
           variant="outline"
           :disabled="issuing"
           @click="emit('update:open', false)"
-        >
-          Cancel
-        </Button>
-        <Button type="button" :disabled="issuing" data-testid="confirm-issue" @click="confirm">
-          {{ issuing ? 'Issuing…' : 'Issue invoice' }}
-        </Button>
+        />
+        <ActionButton
+          label="Issue invoice"
+          :loading="issuing"
+          pending-label="Issuing…"
+          data-testid="confirm-issue"
+          @click="confirm"
+        />
       </DialogFooter>
     </DialogContent>
   </Dialog>

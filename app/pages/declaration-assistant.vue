@@ -3,14 +3,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
-  Check,
   CheckCircle2,
-  CircleAlert,
-  Copy,
   ExternalLink,
   FileCheck2,
   Landmark,
-  LoaderCircle,
   RefreshCw,
   TriangleAlert,
 } from '@lucide/vue'
@@ -34,7 +30,6 @@ import {
   SelectItem,
   SelectTrigger,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 
 useHead({ title: 'Declaration Assistant' })
 
@@ -44,8 +39,12 @@ const selectedMonth = ref('')
 const result = ref<DeclarationAssistantResult | null>(null)
 const loading = ref(false)
 const fetchError = ref('')
+// The request clears its error immediately. Retain the visible panel during a retry.
+const reviewError = computed<string>((previous) =>
+  loading.value ? (previous ?? '') : fetchError.value,
+)
 const stage = ref<1 | 2 | 3 | 4>(1)
-const copiedKey = ref('')
+const { copied, copy } = useCopy()
 const submitting = ref(false)
 const { month, returnToFile, filings } = useFilingCalendar()
 let reviewRequest: AbortController | undefined
@@ -70,12 +69,7 @@ const canUseValues = computed(() =>
   ['verified', 'empty'].includes(result.value?.verification.status ?? ''),
 )
 
-const steps = computed(() => [
-  { number: 1, label: 'Choose month' },
-  { number: 2, label: 'Verify income' },
-  { number: 3, label: 'Fill the return' },
-  { number: 4, label: 'Pay and check' },
-])
+const stepHeading = useStepFocus(stage)
 
 async function reviewMonth() {
   if (!selectedMonth.value || loading.value) return
@@ -110,14 +104,6 @@ function onMonthChange() {
   stage.value = 1
   fetchError.value = ''
   router.replace({ query: { month: selectedMonth.value } })
-}
-
-function copyText(key: string, text: string) {
-  navigator.clipboard.writeText(text)
-  copiedKey.value = key
-  window.setTimeout(() => {
-    if (copiedKey.value === key) copiedKey.value = ''
-  }, 2000)
 }
 
 function formatEntryAmount(value: string) {
@@ -191,7 +177,7 @@ onMounted(async () => {
       context="Declaration Assistant"
       :period="selectedMonth || returnToFile.period"
       :review="result"
-      :review-failed="Boolean(fetchError)"
+      :review-failed="Boolean(reviewError)"
       :marked-filed="stage === 4"
     >
       <Button
@@ -221,37 +207,15 @@ onMounted(async () => {
       <NuxtLink to="/declarations">Filed declarations</NuxtLink>
     </DeclarationHero>
 
-    <nav class="filing-progress" aria-label="Declaration progress">
-      <ol class="grid grid-cols-4 gap-1">
-        <li
-          v-for="item in steps"
-          :key="item.number"
-          :aria-current="item.number === stage ? 'step' : undefined"
-          class="flex min-w-0 items-center gap-sm"
-          :class="item.number <= stage ? 'text-foreground' : 'text-muted-foreground'"
-        >
-          <span
-            class="flex size-6 shrink-0 items-center justify-center rounded-full border text-label-md font-semibold"
-            :class="
-              item.number < stage
-                ? 'border-success bg-success text-success-foreground'
-                : item.number === stage
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border'
-            "
-          >
-            <Check v-if="item.number < stage" class="size-3.5" />
-            <template v-else>{{ item.number }}</template>
-          </span>
-          <span class="step-label text-label-md">{{ item.label }}</span>
-        </li>
-      </ol>
-    </nav>
+    <DeclarationProgress
+      :stage="stage"
+      :locked="stage === 2 && (!!reviewError || (!!result && !canUseValues))"
+    />
 
-    <section v-if="stage === 2" class="flex flex-col gap-lg" data-testid="assistant-review-step">
+    <section v-if="stage === 2" class="filing-step flex flex-col gap-lg" data-testid="assistant-review-step">
       <div class="flex flex-wrap items-start justify-between gap-base">
         <div>
-          <h2 class="font-heading text-xl font-semibold">
+          <h2 ref="stepHeading" tabindex="-1" class="font-heading text-xl font-semibold">
             Verify {{ selectedMonth ? monthLabel(selectedMonth) : 'the month' }}
           </h2>
           <p class="mt-xs text-body-sm text-muted-foreground">
@@ -260,22 +224,22 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div v-if="loading" class="grid gap-md" data-testid="assistant-loading">
-        <Skeleton class="h-24 w-full rounded-xl" />
-        <Skeleton class="h-40 w-full rounded-xl" />
-      </div>
+      <RetryPanel
+        v-if="reviewError"
+        title="Could not verify this month"
+        :description="reviewError"
+        :pending="loading"
+        data-testid="assistant-fetch-error"
+        @retry="reviewMonth"
+      />
 
-      <Alert v-else-if="fetchError" variant="destructive" data-testid="assistant-fetch-error">
-        <CircleAlert class="size-4" />
-        <AlertTitle>Could not verify this month</AlertTitle>
-        <AlertDescription class="flex flex-col gap-sm">
-          <span>{{ fetchError }}</span>
-          <Button variant="outline" class="w-fit" @click="reviewMonth">
-            <RefreshCw class="size-4" />
-            Try again
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadingSection
+        v-else-if="loading"
+        section
+        path="/declaration-assistant"
+        label="Checking records against NBG…"
+        data-testid="assistant-loading"
+      />
 
       <template v-else-if="result">
         <Alert
@@ -318,7 +282,7 @@ onMounted(async () => {
 
         <div
           v-if="result.records.length"
-          class="overflow-x-auto rounded-xl border border-border bg-card"
+          class="overflow-x-auto rounded-xl border border-border bg-card motion-safe:motion-enter"
         >
           <table
             class="responsive-table w-full min-w-[800px] border-collapse text-left text-body-sm"
@@ -414,11 +378,11 @@ onMounted(async () => {
 
     <section
       v-else-if="stage === 3 && result"
-      class="flex flex-col gap-xl"
+      class="filing-step flex flex-col gap-xl"
       data-testid="assistant-values-step"
     >
       <div class="rounded-xl border border-border bg-card p-base">
-        <h2 class="font-heading text-xl font-semibold">Fill the return on rs.ge</h2>
+        <h2 ref="stepHeading" tabindex="-1" class="font-heading text-xl font-semibold">Fill the return on rs.ge</h2>
         <ol class="mt-md ml-lg list-decimal space-y-sm pl-sm marker:font-semibold">
           <li>
             Open
@@ -453,7 +417,7 @@ onMounted(async () => {
           </CardHeader>
           <CardContent>
             <p class="tabular-nums text-2xl font-semibold">
-              ₾ {{ formatAmount(result.fields.expectedField26) }}
+              ₾ <AnimatedNumber :value="formatAmount(result.fields.expectedField26)" />
             </p>
             <p class="mt-xs text-label-md text-muted-foreground">
               Field 26 should fill automatically at 1%.
@@ -467,21 +431,24 @@ onMounted(async () => {
           <ArrowLeft class="size-4" />
           Back to verification
         </Button>
-        <Button :disabled="submitting" data-testid="assistant-submitted" @click="markSubmitted">
-          <LoaderCircle v-if="submitting" class="size-4 animate-spin" />
-          <FileCheck2 v-else class="size-4" />
-          I submitted the return
-        </Button>
+        <ActionButton
+          :icon="FileCheck2"
+          label="I submitted the return"
+          :loading="submitting"
+          pending-label="Marking as filed…"
+          data-testid="assistant-submitted"
+          @click="markSubmitted"
+        />
       </div>
     </section>
 
     <section
       v-else-if="stage === 4 && result"
-      class="flex flex-col gap-xl"
+      class="filing-step flex flex-col gap-xl"
       data-testid="assistant-payment-step"
     >
       <Alert>
-        <CheckCircle2 class="size-4 text-success" />
+        <StatusIcon kind="success" class="size-5 text-success" />
         <AlertTitle>{{ monthLabel(result.month) }} marked as filed</AlertTitle>
         <AlertDescription
           >Pay the tax, then confirm that the balance reached rs.ge.</AlertDescription
@@ -489,8 +456,8 @@ onMounted(async () => {
       </Alert>
 
       <div>
-        <h2 class="font-heading text-xl font-semibold">
-          Pay ₾ {{ formatAmount(result.totals.taxDueGel) }}
+        <h2 ref="stepHeading" tabindex="-1" class="font-heading text-xl font-semibold">
+          Pay ₾ <AnimatedNumber :value="formatAmount(result.totals.taxDueGel)" />
         </h2>
         <p class="mt-xs text-body-sm text-muted-foreground">
           Use either rs.ge or a Georgian bank treasury transfer.
@@ -521,14 +488,15 @@ onMounted(async () => {
             </p>
             <div class="mt-base flex items-center justify-between rounded-lg bg-muted px-md py-sm">
               <span>Treasury code</span>
-              <button
+              <CopyButton
+                inline
+                label="Copy treasury code 101001000"
+                :copied="copied"
                 class="inline-flex items-center gap-xs tabular-nums font-semibold"
-                @click="copyText('treasury', '101001000')"
+                @click="copy('101001000').catch(() => toast.error('Could not copy the treasury code.'))"
               >
                 101001000
-                <Check v-if="copiedKey === 'treasury'" class="size-4 text-success" />
-                <Copy v-else class="size-4" />
-              </button>
+              </CopyButton>
             </div>
             <p class="mt-sm text-label-md text-muted-foreground">
               Confirm the code with your legal adviser. A wrong code can be treated as unpaid.

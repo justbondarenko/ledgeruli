@@ -63,14 +63,12 @@ const missing = computed(() => {
       :description="`An invoice needs ${missing.join(', ')}.`"
       test-id="invoice-prerequisites"
     >
-      <div class="flex gap-sm">
-        <Button v-if="!profile || bankAccounts.length === 0" @click="navigateTo('/settings')">
-          Open Settings
-        </Button>
-        <Button v-if="clientOptions.length === 0" variant="outline" @click="navigateTo('/clients')">
-          Add a client
-        </Button>
-      </div>
+      <Button v-if="!profile || bankAccounts.length === 0" @click="navigateTo('/settings')">
+        Open Settings
+      </Button>
+      <Button v-if="clientOptions.length === 0" variant="outline" @click="navigateTo('/clients')">
+        Add a client
+      </Button>
     </EmptyState>
   </div>
 

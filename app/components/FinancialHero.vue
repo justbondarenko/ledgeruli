@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import OverviewMesh from '@/components/OverviewMesh.vue'
 
-defineProps<{ title: string; artwork: string }>()
+defineProps<{ title: string; artwork: string; heading?: 'h1' | 'h3' }>()
 </script>
 
 <template>
@@ -11,7 +11,9 @@ defineProps<{ title: string; artwork: string }>()
       <img class="hero-art" :src="artwork" width="640" height="640" alt="" fetchpriority="high" />
       <div class="hero-content">
         <div class="hero-filing-period"><slot name="context" /></div>
-        <h1 data-testid="filing-headline">{{ title }}</h1>
+        <component :is="heading ?? 'h1'" class="hero-title" data-testid="filing-headline">
+          <slot name="title">{{ title }}</slot>
+        </component>
         <div v-if="$slots.details" class="hero-details"><slot name="details" /></div>
         <div class="hero-actions"><slot name="actions" /></div>
       </div>
@@ -46,7 +48,7 @@ defineProps<{ title: string; artwork: string }>()
   width: 32%;
   height: 90%;
   object-fit: contain;
-  animation: art-arrive 700ms var(--ease-studio) both;
+  animation: art-arrive var(--motion-art) both;
 }
 .hero-content {
   padding: clamp(22px, 2.8cqi, 38px) var(--hero-inset);
@@ -66,15 +68,15 @@ defineProps<{ title: string; artwork: string }>()
   padding-inline-start: 10px;
   border-inline-start: 1px solid rgb(255 255 255 / 38%);
 }
-.overview-hero h1 {
+.overview-hero .hero-title {
   max-width: 64%;
   margin: 12px 0 22px;
-  font-size: clamp(40px, 5.6cqi, 78px);
+  font-size: var(--hero-title-size, clamp(40px, 5.6cqi, 78px));
   font-weight: 510;
   letter-spacing: -0.065em;
   line-height: 0.98;
 }
-.hero-content:has(.hero-details) h1 {
+.hero-content:has(.hero-details) .hero-title {
   margin-bottom: 10px;
 }
 .hero-details {

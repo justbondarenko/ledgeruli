@@ -5,18 +5,18 @@ import {
   CheckIcon,
   ChevronDownIcon,
   Paperclip,
+  Save,
   TriangleAlert,
-  Upload,
   X,
 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Currency, LedgerRecord } from '#shared/schemas/record'
 import { recordInputSchema, recordUpdateSchema } from '#shared/schemas/record'
 import { multiplyDecimals } from '#shared/utils/decimal'
 import DatePicker from '@/components/DatePicker.vue'
 import AttachmentManager from '@/components/record/AttachmentManager.vue'
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { DialogFooter } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
   InputGroupAddon,
@@ -38,6 +38,7 @@ import { Textarea } from '@/components/ui/textarea'
 const props = withDefaults(
   defineProps<{
     record?: LedgerRecord | null
+    dismissOnSave?: boolean
   }>(),
   {
     record: null,
@@ -56,11 +57,14 @@ const amount = ref<string | number>('')
 const currency = ref<Currency>('USD')
 const notes = ref('')
 const attachments = ref<File[]>([])
-const fileInputKey = ref(0)
 const saving = ref(false)
+const retrying = ref(false)
 const hydrated = ref(false)
 const savedRecord = ref<LedgerRecord | null>(null)
 const submitError = ref('')
+const saveMessage = computed<string>((previous) =>
+  retrying.value && saving.value ? (previous ?? '') : submitError.value,
+)
 const errors = reactive<Record<string, string>>({})
 const currentRate = ref<string | null>(null)
 const rateLoading = ref(false)
@@ -134,24 +138,27 @@ function clearErrors() {
   })
 }
 
-const fileInput = ref<HTMLInputElement | null>(null)
-
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function handleFiles(event: Event) {
-  const input = event.currentTarget as HTMLInputElement
-  const newFiles = Array.from(input.files ?? [])
+function handleFiles(newFiles: File[]) {
+  if (saving.value) return
   if (attachments.value.length + newFiles.length > 10) {
     errors.attachments = 'Choose no more than 10 files.'
   } else {
     errors.attachments = ''
   }
   attachments.value = [...attachments.value, ...newFiles].slice(0, 10)
-  input.value = ''
+}
+
+const fileKeys = new WeakMap<File, number>()
+let nextFileKey = 0
+function fileKey(file: File) {
+  if (!fileKeys.has(file)) fileKeys.set(file, ++nextFileKey)
+  return fileKeys.get(file)
 }
 
 function removeFile(index: number) {
@@ -195,6 +202,15 @@ watch(
   { immediate: true },
 )
 
+async function retrySave() {
+  retrying.value = true
+  try {
+    await save()
+  } finally {
+    retrying.value = false
+  }
+}
+
 async function save() {
   if (saving.value) return
 
@@ -226,7 +242,7 @@ async function save() {
       })
       savedRecord.value = updated
       emit('saved', updated)
-      toast.success('Record updated.')
+      showSuccessToast('Record updated.')
     } catch (error) {
       submitError.value = messageFromError(error)
     } finally {
@@ -276,11 +292,13 @@ async function save() {
     })
     savedRecord.value = record
     emit('saved', record)
-    amount.value = ''
-    notes.value = ''
-    attachments.value = []
-    fileInputKey.value += 1
-    toast.success('Record saved.')
+    // The host dismisses the form. Preserve its contents through the exit.
+    if (!props.dismissOnSave) {
+      amount.value = ''
+      notes.value = ''
+      attachments.value = []
+    }
+    showSuccessToast('Record saved.')
   } catch (error) {
     submitError.value = messageFromError(error)
   } finally {
@@ -291,13 +309,13 @@ async function save() {
 
 <template>
   <div class="flex flex-col gap-lg">
-    <Alert v-if="submitError" variant="destructive" data-testid="save-error" class="motion-enter">
+    <Alert v-if="saveMessage" variant="destructive" data-testid="save-error" class="motion-safe:motion-enter">
       <TriangleAlert />
       <AlertTitle>Could not save the record</AlertTitle>
-      <AlertDescription>{{ submitError }}</AlertDescription>
-      <AlertAction>
-        <Button type="button" variant="outline" :disabled="saving" @click="save"> Retry </Button>
-      </AlertAction>
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-sm">
+        <span>{{ saveMessage }}</span>
+        <RetryButton :pending="saving" @retry="retrySave" />
+      </AlertDescription>
     </Alert>
 
     <form class="grid gap-5" :data-hydrated="hydrated ? 'true' : undefined" novalidate @submit.prevent="save">
@@ -314,9 +332,13 @@ async function save() {
               v-model="date"
               :max="todayDate"
               :invalid="Boolean(errors.date)"
+              aria-describedby="record-date-feedback"
             />
-            <FieldDescription>The date the payment landed in your account.</FieldDescription>
-            <FieldError v-if="errors.date">{{ errors.date }}</FieldError>
+            <FieldFeedback
+              id="record-date-feedback"
+              :error="errors.date"
+              hint="The date the payment landed in your account."
+            />
           </Field>
 
           <Field :data-invalid="errors.amount || errors.currency ? true : undefined">
@@ -335,6 +357,7 @@ async function save() {
                 placeholder="0.00"
                 :data-testid="record ? 'edit-amount-input' : 'record-amount'"
                 :aria-invalid="errors.amount ? true : undefined"
+                aria-describedby="record-rate record-amount-feedback"
                 required
               />
               <InputGroupAddon align="inline-end">
@@ -368,28 +391,19 @@ async function save() {
                 </DropdownMenu>
               </InputGroupAddon>
             </InputGroup>
-            <FieldDescription
-              class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
-            >
-              <span data-testid="nbg-rate">
-                Rate
-                <template v-if="rateLoading">Fetching…</template>
-                <template v-else-if="rateError">Unavailable</template>
-                <template v-else-if="currentRate"
-                  >1 {{ currency }} = {{ currentRate }} GEL</template
-                >
-                <template v-else>—</template>
-              </span>
-              <span data-testid="converted-amount">
-                Converted
-                <span class="ml-1 font-medium text-foreground">
-                  {{ convertedGEL ? `${convertedGEL} GEL` : '—' }}
-                </span>
-              </span>
-            </FieldDescription>
-            <FieldError v-if="errors.amount || errors.currency">
-              {{ errors.amount || errors.currency }}
-            </FieldError>
+            <RateFeedback
+              id="record-rate"
+              :currency="currency"
+              :rate="currentRate"
+              :converted="convertedGEL"
+              :pending="rateLoading"
+              :failed="rateError"
+            />
+            <FieldFeedback
+              id="record-amount-feedback"
+              :error="errors.amount || errors.currency"
+              wrap
+            />
           </Field>
 
           <Field v-if="!record" :data-invalid="errors.attachments ? true : undefined">
@@ -399,41 +413,22 @@ async function save() {
             </FieldLabel>
 
             <div class="flex flex-col gap-xs">
-              <div class="flex items-center gap-sm">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  :disabled="attachments.length >= 10"
-                  data-testid="choose-attachments-button"
-                  @click="fileInput?.click()"
-                >
-                  <Upload class="size-3.5 mr-1" />
-                  {{ attachments.length > 0 ? 'Add more files' : 'Browse files' }}
-                </Button>
-                <span class="text-xs text-muted-foreground">
-                  {{ attachments.length }}/10 files (max 10 MB each)
-                </span>
-              </div>
-
-              <input
-                id="record-attachments"
-                ref="fileInput"
-                :key="fileInputKey"
-                type="file"
-                multiple
-                class="hidden"
-                :aria-invalid="errors.attachments ? true : undefined"
-                @change="handleFiles"
+              <AttachmentDropzone
+                input-id="record-attachments"
+                feedback-id="record-attachments-feedback"
+                :count="attachments.length"
+                :invalid="Boolean(errors.attachments)"
+                :disabled="saving"
+                @files="handleFiles"
               />
 
-              <ul
-                v-if="attachments.length > 0"
-                class="divide-y divide-border border border-border rounded-lg bg-background mt-1 overflow-hidden"
+              <MotionRows
+                tag="ul"
+                class="divide-y divide-border rounded-lg bg-background mt-1 overflow-hidden border empty:hidden"
               >
                 <li
                   v-for="(file, idx) in attachments"
-                  :key="`${file.name}-${idx}`"
+                  :key="fileKey(file)"
                   class="flex items-center justify-between px-sm py-1.5 text-xs"
                 >
                   <div class="flex items-center gap-2 min-w-0 pr-2">
@@ -447,15 +442,16 @@ async function save() {
                     size="icon-xs"
                     class="text-muted-foreground hover:text-destructive shrink-0"
                     title="Remove file"
+                    :disabled="saving"
                     @click="removeFile(idx)"
                   >
                     <X class="size-3.5" />
                   </Button>
                 </li>
-              </ul>
+              </MotionRows>
             </div>
 
-            <FieldError v-if="errors.attachments">{{ errors.attachments }}</FieldError>
+            <FieldFeedback id="record-attachments-feedback" :error="errors.attachments" />
           </Field>
 
           <div v-else class="flex flex-col gap-xs">
@@ -477,30 +473,28 @@ async function save() {
               maxlength="1000"
               placeholder="Client, invoice reference, or context"
               :aria-invalid="errors.notes ? true : undefined"
+              aria-describedby="record-notes-feedback"
             />
-            <FieldDescription>Up to 1,000 characters.</FieldDescription>
-            <FieldError v-if="errors.notes">{{ errors.notes }}</FieldError>
+            <FieldFeedback
+              id="record-notes-feedback"
+              :error="errors.notes"
+              hint="Up to 1,000 characters."
+            />
           </Field>
         </FieldGroup>
       </div>
 
       <DialogFooter class="pt-2">
-        <Button type="button" variant="outline" @click="emit('cancel')"> Cancel </Button>
-        <Button
+        <ActionButton action="cancel" label="Cancel" variant="outline" @click="emit('cancel')" />
+        <ActionButton
           type="submit"
+          :icon="Save"
+          :label="record ? 'Save changes' : 'Save record'"
+          :loading="saving && !retrying"
+          pending-label="Saving…"
           :disabled="saving || rateLoading || !currentRate"
           :data-testid="record ? 'save-edit-button' : undefined"
-        >
-          {{
-            saving
-              ? record
-                ? 'Saving changes…'
-                : 'Fetching rate and saving…'
-              : record
-                ? 'Save changes'
-                : 'Save record'
-          }}
-        </Button>
+        />
       </DialogFooter>
     </form>
   </div>

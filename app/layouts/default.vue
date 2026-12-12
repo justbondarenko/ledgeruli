@@ -3,6 +3,7 @@ import { ChevronRight } from '@lucide/vue'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
 const route = useRoute()
+const target = useState('pending-destination', () => '')
 const section = computed(
   () =>
     [...navLinks, ...footerItems].find((link) => isNavLinkActive(route.path, link))?.label ??
@@ -39,7 +40,12 @@ const section = computed(
         <FilingCalendar />
       </header>
       <div id="workspace-content" class="workspace-content" tabindex="-1">
-        <slot />
+        <div class="fixed inset-x-0 top-0 z-40" data-print-hide>
+          <RouteProgress :pending="!!target" />
+        </div>
+        <div class="page-stack" :aria-busy="!!target">
+          <slot />
+        </div>
       </div>
     </SidebarInset>
     <AppBottomNav />

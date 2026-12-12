@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue'
+import { toast } from 'vue-sonner'
 import type { Component } from 'vue'
 import MoneyValue from '@/components/MoneyValue.vue'
-import { Button } from '@/components/ui/button'
 import { useCopy } from '@/composables/useCopy'
 import { formatAmount } from '#shared/utils/currency'
 
@@ -39,6 +38,7 @@ const { copied, copy } = useCopy()
 // declaration form.
 function copyToClipboard() {
   copy(props.currency ? formatAmount(props.value ?? 0).replace(/,/g, '') : String(props.value))
+    .catch(() => toast.error('Could not copy this value.'))
 }
 </script>
 
@@ -46,22 +46,22 @@ function copyToClipboard() {
   <article class="metric" :class="{ featured: accent }" :data-testid="testId">
     <div class="metric-top">
       <span v-if="icon" class="metric-icon"><component :is="icon" aria-hidden="true" /></span>
-      <Button
+      <CopyButton
         v-if="copyable"
         variant="ghost"
         size="icon-sm"
-        :aria-label="`Copy exact ${label}`"
+        :label="`Copy exact ${label}`"
         data-testid="copy-button"
         @click="copyToClipboard"
-      >
-        <Check v-if="copied" /><Copy v-else />
-      </Button>
+        icon-only
+        :copied="copied"
+      />
     </div>
     <div class="metric-reading min-w-0">
       <h3 class="metric-label">{{ label }}</h3>
       <div class="metric-value" data-testid="stat-card-value">
-        <MoneyValue v-if="currency" :amount="value ?? 0" :currency="currency" :compact="compact" />
-        <template v-else>{{ value }}</template>
+        <MoneyValue v-if="currency" motion="enter" :amount="value ?? 0" :currency="currency" :compact="compact" />
+        <AnimatedNumber v-else :value="value ?? ''" />
       </div>
     </div>
     <p v-if="description" class="text-body-sm">{{ description }}</p>
