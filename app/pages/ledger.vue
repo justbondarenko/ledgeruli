@@ -16,7 +16,6 @@ import DeleteDialog from '@/components/record/DeleteDialog.vue'
 import EditDialog from '@/components/record/EditDialog.vue'
 import ViewDialog from '@/components/record/ViewDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 
 useHead({ title: 'Ledger' })
 
@@ -103,6 +102,9 @@ const editDialogOpen = ref(false)
 const deletingRecord = ref<LedgerRecord | null>(null)
 const deleteDialogOpen = ref(false)
 
+const openingRecord = ref(false)
+const showRecordProgress = useDelayedLoading(openingRecord)
+const handoff = ref(false)
 const viewingRecord = ref<LedgerRecord | null>(null)
 const viewDialogOpen = ref(false)
 
@@ -111,24 +113,26 @@ function openView(record: LedgerRecord) {
   viewDialogOpen.value = true
 }
 
-function openEdit(record: LedgerRecord) {
+function openEdit(record: LedgerRecord, fromView = false) {
+  handoff.value = fromView
   editingRecord.value = record
   editDialogOpen.value = true
 }
 
 function openEditFromView(record: LedgerRecord) {
   viewDialogOpen.value = false
-  openEdit(record)
+  openEdit(record, true)
 }
 
-function openDelete(record: LedgerRecord) {
+function openDelete(record: LedgerRecord, fromView = false) {
+  handoff.value = fromView
   deletingRecord.value = record
   deleteDialogOpen.value = true
 }
 
 function openDeleteFromView(record: LedgerRecord) {
   viewDialogOpen.value = false
-  openDelete(record)
+  openDelete(record, true)
 }
 
 function onRecordUpdated(updated: LedgerRecord) {
@@ -150,10 +154,13 @@ onMounted(async () => {
   // month filter, so it is fetched by id rather than looked for in the list.
   const recordId = route.query.record
   if (typeof recordId !== 'string') return
+  openingRecord.value = true
   try {
     openView(await $fetch<LedgerRecord>(`/api/records/${recordId}`))
   } catch {
     toast.error('That record no longer exists.')
+  } finally {
+    openingRecord.value = false
   }
 })
 
@@ -186,27 +193,14 @@ watch([selectedMonth, perPage], () => {
       />
     </div>
 
-    <FilterResults :pending="loading" :has-results="records.length > 0" label="records">
+    <div role="status" class="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center">
+      <span v-if="showRecordProgress" class="flex items-center gap-sm rounded-full border bg-card px-4 py-2 shadow-sm motion-safe:motion-enter">
+        <StatusIcon kind="data" class="size-5" />Opening record…
+      </span>
+    </div>
+    <FilterResults :batch-key="JSON.stringify([selectedMonth, page, perPage])" :pending="loading" :has-results="records.length > 0" label="records">
       <template #loading>
-        <div class="flex flex-col gap-lg" data-testid="ledger-loading">
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-4">
-            <div
-              v-for="i in 4"
-              :key="i"
-              class="flex min-h-[120px] flex-col justify-between rounded-xl border border-border/40 bg-card p-4 md:p-6"
-            >
-              <div class="flex items-center gap-2">
-                <Skeleton class="size-4 rounded-sm" />
-                <Skeleton class="h-3 w-20" />
-              </div>
-              <Skeleton class="h-7 w-28" />
-            </div>
-          </div>
-          <div class="flex flex-col gap-3 overflow-hidden rounded-md border border-border bg-card p-4">
-            <Skeleton class="h-8 w-full" />
-            <Skeleton v-for="i in 5" :key="i" class="h-10 w-full" />
-          </div>
-        </div>
+        <ListSkeleton kind="ledger" data-testid="ledger-loading" />
       </template>
 
       <!-- Empty State -->
@@ -291,6 +285,7 @@ watch([selectedMonth, perPage], () => {
 
     <!-- Edit Dialog -->
     <EditDialog
+      :handoff="handoff"
       v-model:open="editDialogOpen"
       :record="editingRecord"
       @updated="onRecordUpdated"
@@ -299,6 +294,7 @@ watch([selectedMonth, perPage], () => {
 
     <!-- Delete Dialog -->
     <DeleteDialog
+      :handoff="handoff"
       v-model:open="deleteDialogOpen"
       :record="deletingRecord"
       @deleted="onRecordDeleted"
@@ -306,6 +302,7 @@ watch([selectedMonth, perPage], () => {
 
     <!-- View Details Dialog -->
     <ViewDialog
+      v-if="!editDialogOpen && !deleteDialogOpen"
       v-model:open="viewDialogOpen"
       :record="viewingRecord"
       @edit="openEditFromView"

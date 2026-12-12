@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Eye, Paperclip, Pencil, Trash2 } from '@lucide/vue'
+import { Eye, Paperclip, Pencil, Trash2 } from '@lucide/vue'
 import { ref } from 'vue'
 import type { Attachment, LedgerRecord } from '#shared/schemas/record'
 import { canPreviewAttachment } from '#shared/utils/attachments'
@@ -113,7 +113,7 @@ function openPreview(attachment: Attachment) {
             <span class="font-medium text-muted-foreground">
               Attachments ({{ record.attachments.length }})
             </span>
-            <ul
+            <MotionRows tag="ul"
               class="min-w-0 divide-y divide-border/60 border border-border/60 rounded-lg overflow-hidden bg-background"
             >
               <li
@@ -144,15 +144,16 @@ function openPreview(attachment: Attachment) {
                     <Eye data-icon="inline-start" />
                     Preview
                   </Button>
-                  <Button as-child variant="ghost" size="sm">
-                    <a :href="`/api/attachments/${att.id}`" download>
-                      <Download data-icon="inline-start" />
-                      Download
-                    </a>
-                  </Button>
+                  <ActionButton
+                    action="download"
+                    label="Download"
+                    :download-href="`/api/attachments/${att.id}`"
+                    variant="ghost"
+                    size="sm"
+                  />
                 </div>
               </li>
-            </ul>
+            </MotionRows>
           </div>
         </div>
       </template>

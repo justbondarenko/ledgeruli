@@ -9,9 +9,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-defineProps<{
+const props = defineProps<{
   open: boolean
 }>()
+
+const session = ref(0)
+watch(() => props.open, (open) => {
+  if (open) session.value++
+})
 
 const emit = defineEmits<{
   (e: 'update:open', value: boolean): void
@@ -35,7 +40,7 @@ function onSaved(record: LedgerRecord) {
         <DialogDescription class="sr-only">Add an income record to the ledger</DialogDescription>
       </DialogHeader>
 
-      <Form @saved="onSaved" @cancel="emit('update:open', false)" />
+      <Form :key="session" dismiss-on-save @saved="onSaved" @cancel="emit('update:open', false)" />
     </DialogContent>
   </Dialog>
 </template>

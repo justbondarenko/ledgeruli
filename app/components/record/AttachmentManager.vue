@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Download, Eye, Loader2, Trash2, Upload } from '@lucide/vue'
+import { Eye, Upload } from '@lucide/vue'
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
+import { showDeleteToast, showSuccessToast } from '@/lib/statusToast'
 import type { Attachment } from '#shared/schemas/record'
 import { canPreviewAttachment } from '#shared/utils/attachments'
 import AttachmentPreviewSheet from '@/components/record/AttachmentPreviewSheet.vue'
@@ -56,7 +57,7 @@ async function handleUpload(e: Event) {
       method: 'POST',
       body,
     })
-    toast.success('Attachments uploaded.')
+    showSuccessToast('Attachments uploaded.')
     emit('changed')
   } catch (err: unknown) {
     const msg = (err as { data?: { error?: { message?: string } } })?.data?.error?.message
@@ -72,7 +73,7 @@ async function removeAttachment(id: string) {
   deletingId.value = id
   try {
     await $fetch(`/api/attachments/${id}`, { method: 'DELETE' })
-    toast.success('Attachment removed.')
+    showDeleteToast('Attachment removed.')
     emit('changed')
   } catch {
     toast.error('Failed to delete attachment.')
@@ -89,18 +90,17 @@ function openPreview(attachment: Attachment) {
 
 <template>
   <div class="flex flex-col gap-sm">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-sm">
       <span class="text-body-sm font-medium">Attachments ({{ attachments.length }}/10)</span>
-      <Button
-        type="button"
+      <ActionButton
+        label="Upload file"
+        :icon="Upload"
         variant="outline"
-        :disabled="uploading || attachments.length >= 10"
+        :loading="uploading"
+        pending-label="Uploading…"
+        :disabled="attachments.length >= 10"
         @click="fileInput?.click()"
-      >
-        <Loader2 v-if="uploading" class="animate-spin" data-icon="inline-start" />
-        <Upload v-else data-icon="inline-start" />
-        Upload file
-      </Button>
+      />
       <input ref="fileInput" type="file" multiple class="hidden" @change="handleUpload" />
     </div>
 
@@ -108,7 +108,7 @@ function openPreview(attachment: Attachment) {
       No attachments.
     </div>
 
-    <ul v-else class="divide-y divide-border border border-border rounded-md">
+    <MotionRows tag="ul" class="divide-y divide-border border border-border rounded-md empty:hidden">
       <li
         v-for="att in attachments"
         :key="att.id"
@@ -131,32 +131,30 @@ function openPreview(attachment: Attachment) {
           >
             <Eye />
           </Button>
-          <Button as-child variant="ghost" size="icon">
-            <a
-              :href="`/api/attachments/${att.id}`"
-              download
-              title="Download attachment"
-              aria-label="Download attachment"
-            >
-              <Download />
-            </a>
-          </Button>
-          <Button
-            type="button"
+          <ActionButton
+            action="download"
+            :download-href="`/api/attachments/${att.id}`"
+            icon-only
+            variant="ghost"
+            size="icon"
+            title="Download attachment"
+            label="Download attachment"
+          />
+          <ActionButton
+            action="delete"
+            icon-only
             variant="ghost"
             size="icon"
             class="text-muted-foreground hover:text-destructive"
-            :disabled="deletingId === att.id"
+            :loading="deletingId === att.id"
+            :pending-label="`Deleting ${att.filename}…`"
             title="Delete attachment"
-            aria-label="Delete attachment"
+            label="Delete attachment"
             @click="removeAttachment(att.id)"
-          >
-            <Loader2 v-if="deletingId === att.id" class="animate-spin" />
-            <Trash2 v-else />
-          </Button>
+          />
         </div>
       </li>
-    </ul>
+    </MotionRows>
 
     <AttachmentPreviewSheet v-model:open="previewOpen" :attachment="previewAttachment" />
   </div>

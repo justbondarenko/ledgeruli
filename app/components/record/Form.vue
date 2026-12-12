@@ -5,12 +5,13 @@ import {
   CheckIcon,
   ChevronDownIcon,
   Paperclip,
+  Save,
   TriangleAlert,
   Upload,
   X,
 } from '@lucide/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { toast } from 'vue-sonner'
+import { showSuccessToast } from '@/lib/statusToast'
 import type { Currency, LedgerRecord } from '#shared/schemas/record'
 import { recordInputSchema, recordUpdateSchema } from '#shared/schemas/record'
 import { multiplyDecimals } from '#shared/utils/decimal'
@@ -38,6 +39,7 @@ import { Textarea } from '@/components/ui/textarea'
 const props = withDefaults(
   defineProps<{
     record?: LedgerRecord | null
+    dismissOnSave?: boolean
   }>(),
   {
     record: null,
@@ -58,11 +60,12 @@ const notes = ref('')
 const attachments = ref<File[]>([])
 const fileInputKey = ref(0)
 const saving = ref(false)
+const retrying = ref(false)
 const hydrated = ref(false)
 const savedRecord = ref<LedgerRecord | null>(null)
 const submitError = ref('')
 const saveMessage = computed<string>((previous) =>
-  saving.value ? (previous ?? '') : submitError.value,
+  retrying.value && saving.value ? (previous ?? '') : submitError.value,
 )
 const errors = reactive<Record<string, string>>({})
 const currentRate = ref<string | null>(null)
@@ -157,6 +160,13 @@ function handleFiles(event: Event) {
   input.value = ''
 }
 
+const fileKeys = new WeakMap<File, number>()
+let nextFileKey = 0
+function fileKey(file: File) {
+  if (!fileKeys.has(file)) fileKeys.set(file, ++nextFileKey)
+  return fileKeys.get(file)
+}
+
 function removeFile(index: number) {
   attachments.value.splice(index, 1)
   if (attachments.value.length <= 10) {
@@ -198,6 +208,15 @@ watch(
   { immediate: true },
 )
 
+async function retrySave() {
+  retrying.value = true
+  try {
+    await save()
+  } finally {
+    retrying.value = false
+  }
+}
+
 async function save() {
   if (saving.value) return
 
@@ -229,7 +248,7 @@ async function save() {
       })
       savedRecord.value = updated
       emit('saved', updated)
-      toast.success('Record updated.')
+      showSuccessToast('Record updated.')
     } catch (error) {
       submitError.value = messageFromError(error)
     } finally {
@@ -279,11 +298,14 @@ async function save() {
     })
     savedRecord.value = record
     emit('saved', record)
-    amount.value = ''
-    notes.value = ''
-    attachments.value = []
-    fileInputKey.value += 1
-    toast.success('Record saved.')
+    // The host dismisses the form. Preserve its contents through the exit.
+    if (!props.dismissOnSave) {
+      amount.value = ''
+      notes.value = ''
+      attachments.value = []
+      fileInputKey.value += 1
+    }
+    showSuccessToast('Record saved.')
   } catch (error) {
     submitError.value = messageFromError(error)
   } finally {
@@ -299,7 +321,7 @@ async function save() {
       <AlertTitle>Could not save the record</AlertTitle>
       <AlertDescription class="flex flex-wrap items-center justify-between gap-sm">
         <span>{{ saveMessage }}</span>
-        <RetryButton :pending="saving" @retry="save" />
+        <RetryButton :pending="saving" @retry="retrySave" />
       </AlertDescription>
     </Alert>
 
@@ -427,13 +449,13 @@ async function save() {
                 @change="handleFiles"
               />
 
-              <ul
-                v-if="attachments.length > 0"
-                class="divide-y divide-border border border-border rounded-lg bg-background mt-1 overflow-hidden"
+              <MotionRows
+                tag="ul"
+                class="divide-y divide-border rounded-lg bg-background mt-1 overflow-hidden border empty:hidden"
               >
                 <li
                   v-for="(file, idx) in attachments"
-                  :key="`${file.name}-${idx}`"
+                  :key="fileKey(file)"
                   class="flex items-center justify-between px-sm py-1.5 text-xs"
                 >
                   <div class="flex items-center gap-2 min-w-0 pr-2">
@@ -452,7 +474,7 @@ async function save() {
                     <X class="size-3.5" />
                   </Button>
                 </li>
-              </ul>
+              </MotionRows>
             </div>
 
             <FieldFeedback id="record-attachments-feedback" :error="errors.attachments" />
@@ -489,22 +511,16 @@ async function save() {
       </div>
 
       <DialogFooter class="pt-2">
-        <Button type="button" variant="outline" @click="emit('cancel')"> Cancel </Button>
-        <Button
+        <ActionButton action="cancel" label="Cancel" variant="outline" @click="emit('cancel')" />
+        <ActionButton
           type="submit"
+          :icon="Save"
+          :label="record ? 'Save changes' : 'Save record'"
+          :loading="saving && !retrying"
+          pending-label="Saving…"
           :disabled="saving || rateLoading || !currentRate"
           :data-testid="record ? 'save-edit-button' : undefined"
-        >
-          {{
-            saving
-              ? record
-                ? 'Saving changes…'
-                : 'Fetching rate and saving…'
-              : record
-                ? 'Save changes'
-                : 'Save record'
-          }}
-        </Button>
+        />
       </DialogFooter>
     </form>
   </div>
