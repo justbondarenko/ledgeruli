@@ -71,7 +71,7 @@ defineProps<{ title: string; artwork: string; heading?: 'h1' | 'h3' }>()
 .overview-hero .hero-title {
   max-width: 64%;
   margin: 12px 0 22px;
-  font-size: clamp(40px, 5.6cqi, 78px);
+  font-size: var(--hero-title-size, clamp(40px, 5.6cqi, 78px));
   font-weight: 510;
   letter-spacing: -0.065em;
   line-height: 0.98;

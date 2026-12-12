@@ -106,6 +106,7 @@ The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the
 - [x] Use the shared bento grid for Recent records, the annual limit and their loading placeholders. Let Recent records fill the row when the limit is unavailable.
 - [x] Group filing dates under the return month, emphasize the deadline and separate overdue returns. Show the current period separately when it differs.
 - [x] Use a plus button in Recent records with an accessible Add record label.
+- [x] Reduce the Home countdown headline by about 9% while preserving the other banners.
 - [ ] **Verify after review** — Open Add record by pointer and keyboard from the plus button.
 - [ ] **Verify after review** — Compare empty and populated cards side by side and stacked. Check the countdown, animated amounts and calendar before opening, during filing and with an overdue return.
 
@@ -115,6 +116,7 @@ The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the
 - [x] Reduce shared page titles to 30–42 px.
 - [x] Move the version from the sidebar and mobile More drawer to Settings → About.
 - [x] Reduce sidebar brand padding to 15 px above and below in both states, aligning the logo with the toolbar.
+- [x] Remove the sidebar dot and retain the active background, text weight and accessible current page.
 - [ ] **Verify after review** — Inspect calendar corners during opening and closing, including overdue returns. Compare title sizes and both sidebar states. Open About on desktop and mobile.
 
 ## Motion baseline

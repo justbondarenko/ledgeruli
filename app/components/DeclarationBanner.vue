@@ -59,6 +59,7 @@ async function setFiled() {
 
 <template>
   <FinancialHero
+    class="declaration-banner"
     :title="headline"
     artwork="/declaration-calendar.webp"
     :data-severity="status?.severity"
@@ -127,6 +128,9 @@ async function setFiled() {
 </template>
 
 <style scoped>
+.declaration-banner {
+  --hero-title-size: clamp(37px, 5.1cqi, 72px);
+}
 .return-tax-label {
   color: #d3d3db;
 }
