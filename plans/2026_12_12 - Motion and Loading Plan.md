@@ -94,6 +94,8 @@ The first four changes are committed in `0c3107d`, the grid in `bd0ee9c` and the
 - [x] 7 · S13. Show the actual percentage inside each Analytics progress bar, including above 100%. Use a circled check for Under limit. Keep the compact Home layout intact.
 - [x] 8 · S13. Show annual income in USD and optional EUR first, then GEL, tax and payments.
 - [x] 9 · S13. Keep the original status gradients. Group the title and period, put the status badge on the right, and emphasize the amount used over the cap. Keep percentages in the bar. Replace zero remaining with the next step when over the limit.
+- [x] 10 · S13. Connect the selected month to its detail panel with a single moving highlight and curved joins. Use the same selection for hover, focus and touch in Analytics and the gallery.
+- [ ] **Verify after review** — Move across the first, middle and last months in both ranges. Check the join on narrow layouts, with keyboard focus and with reduced motion.
 - [ ] **Verify after review** — Compare the revised limit cards in both themes and on narrow screens. Check the reading order, progress label contrast and warning notes.
 - [ ] **Verify after review** — Compare Empty, Normal, Warning and Exceeded in the gallery, including reduced motion. Check the percentage at the start and end of the fill and compare totals with and without EUR.
 - [ ] **Verify after review** — Compare the two limits with one and two warnings, check the alignment of the tracks, then narrow the layout and confirm the notes and totals remain readable.

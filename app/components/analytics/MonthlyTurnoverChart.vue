@@ -43,11 +43,11 @@ watch(activeBuckets, (buckets) => {
   }
 })
 
-const selectedBucket = computed(
-  () =>
-    activeBuckets.value.find((b) => b.month === focusedMonth.value) ??
-    activeBuckets.value[activeBuckets.value.length - 1],
-)
+const selectedIndex = computed(() => {
+  const index = activeBuckets.value.findIndex((b) => b.month === focusedMonth.value)
+  return index < 0 ? activeBuckets.value.length - 1 : index
+})
+const selectedBucket = computed(() => activeBuckets.value[selectedIndex.value])
 
 const shortMonthFormat = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' })
 function shortMonthLabel(period: string) {
@@ -67,7 +67,11 @@ function onModeChange(next: unknown) {
 </script>
 
 <template>
-  <section class="chart-card" data-testid="monthly-turnover-chart">
+  <section
+    class="chart-card"
+    :style="{ '--month-index': selectedIndex }"
+    data-testid="monthly-turnover-chart"
+  >
     <div class="chart-head">
       <div>
         <h2 class="chart-title">Monthly income</h2>
@@ -95,6 +99,7 @@ function onModeChange(next: unknown) {
         aria-label="Monthly GEL turnover"
         data-testid="turnover-bars"
       >
+        <span v-if="selectedBucket" class="month-highlight" aria-hidden="true" />
         <button
           v-for="bucket in activeBuckets"
           :key="bucket.month"
@@ -165,9 +170,24 @@ function onModeChange(next: unknown) {
 
 <style scoped>
 .chart-card {
+  container-type: inline-size;
+  --chart-gap: 20px;
+  --bar-gap: clamp(4px, 1vw, 12px);
+  --bar-width: 36px;
+  --bar-radius: 8px;
+  --month-step: calc((100cqi + var(--bar-gap)) / 12);
+  --cell-width: calc(var(--month-step) - var(--bar-gap));
+  --inset: clamp(2px, (var(--cell-width) - var(--bar-width)) / 2, 6px);
+  --frame-width: min(var(--cell-width), var(--bar-width) + 2 * var(--inset));
+  --frame-radius: calc(var(--bar-radius) + var(--inset));
+  --frame-x: calc(var(--month-index) * var(--month-step) + (var(--cell-width) - var(--frame-width)) / 2);
+  /* Split the space at either edge between the curved join and the panel corner. */
+  --detail-radius: 14px;
+  --left-join: clamp(0px, var(--frame-x) / 2, var(--detail-radius));
+  --right-join: clamp(0px, (100cqi - var(--frame-x) - var(--frame-width)) / 2, var(--detail-radius));
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--chart-gap);
   padding: 24px;
   border-radius: 20px;
   border: 1px solid var(--border);
@@ -199,13 +219,44 @@ function onModeChange(next: unknown) {
   font-weight: 540;
 }
 .bars-grid {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(4px, 1vw, 12px);
+  gap: var(--bar-gap);
   align-items: end;
 }
+.month-highlight {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0 auto calc(-1 * var(--chart-gap) - 1px) 0;
+  width: var(--frame-width);
+  transform: translateX(var(--frame-x));
+  border-radius: var(--frame-radius) var(--frame-radius) 0 0;
+  background: var(--muted);
+  transition: transform var(--motion-control);
+}
+.month-highlight::before,
+.month-highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  height: var(--detail-radius);
+  background: radial-gradient(100% 100% at var(--corner) top, transparent 96%, var(--muted) 100%);
+  transition: width var(--motion-control);
+}
+.month-highlight::before {
+  --corner: left;
+  right: 100%;
+  width: var(--left-join);
+}
+.month-highlight::after {
+  --corner: right;
+  left: 100%;
+  width: var(--right-join);
+}
 .bar-column {
-  container-type: inline-size;
   min-width: 0;
   display: grid;
   justify-items: center;
@@ -213,19 +264,14 @@ function onModeChange(next: unknown) {
 }
 /* Keep the whole grid cell interactive while the highlight hugs the bar. */
 .bar-frame {
-  --bar-width: 36px;
-  --bar-radius: 8px;
-  --inset: clamp(2px, 50cqi - var(--bar-width) / 2, 6px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
+  width: var(--frame-width);
   min-width: 0;
-  max-width: calc(var(--bar-width) + 2 * var(--inset));
   gap: 6px;
   padding: var(--inset);
-  border-radius: calc(var(--bar-radius) + var(--inset));
-  transition: background-color var(--motion-control);
+  border-radius: var(--frame-radius);
 }
 .bar-column:focus-visible {
   outline: none;
@@ -233,9 +279,6 @@ function onModeChange(next: unknown) {
 .bar-column:focus-visible .bar-frame {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
-}
-.bar-column:is(:hover, :focus-visible, :active, [aria-selected='true']) .bar-frame {
-  background: var(--muted);
 }
 .bar-well {
   display: flex;
@@ -271,8 +314,9 @@ function onModeChange(next: unknown) {
   flex-direction: column;
   gap: 12px;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: var(--left-join) var(--right-join) var(--detail-radius) var(--detail-radius);
   background: var(--muted);
+  transition: border-radius var(--motion-control);
 }
 .filing-chip {
   font-size: 11px;
