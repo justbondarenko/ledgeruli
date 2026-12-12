@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSegment } from '@/lib/segment'
 import { ArrowUpRight } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import MoneyValue from '@/components/MoneyValue.vue'
@@ -71,7 +72,7 @@ function onModeChange(next: unknown) {
       <div>
         <h2 class="chart-title">Monthly income</h2>
       </div>
-      <ToggleGroup
+      <ToggleGroup v-segment
         type="single"
         :model-value="mode"
         aria-label="Chart range"
@@ -87,40 +88,43 @@ function onModeChange(next: unknown) {
       </ToggleGroup>
     </div>
 
-    <div
-      class="bars-grid"
-      role="listbox"
-      aria-label="Monthly GEL turnover"
-      data-testid="turnover-bars"
-    >
-      <button
-        v-for="bucket in activeBuckets"
-        :key="bucket.month"
-        type="button"
-        role="option"
-        class="bar-column"
-        :aria-selected="bucket.month === selectedBucket?.month"
-        :aria-label="`${formatPeriod(bucket.month)}: GEL ${bucket.totalGel}`"
-        :data-filed="bucket.filed"
-        :data-empty="bucket.totalGel === '0'"
-        :data-testid="`bar-${bucket.month}`"
-        @click="focusedMonth = bucket.month"
-        @mouseenter="focusedMonth = bucket.month"
+    <ChartTransition :series="`${mode}-${activeBuckets[0]?.month}`">
+      <div
+        class="bars-grid"
+        role="listbox"
+        aria-label="Monthly GEL turnover"
+        data-testid="turnover-bars"
       >
-        <span class="bar-well">
-          <span
-            class="bar-fill"
-            :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
-          />
-        </span>
-        <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
-      </button>
-    </div>
+        <button
+          v-for="bucket in activeBuckets"
+          :key="bucket.month"
+          type="button"
+          role="option"
+          class="bar-column"
+          :aria-selected="bucket.month === selectedBucket?.month"
+          :aria-label="`${formatPeriod(bucket.month)}: GEL ${bucket.totalGel}`"
+          :data-filed="bucket.filed"
+          :data-empty="bucket.totalGel === '0'"
+          :data-testid="`bar-${bucket.month}`"
+          @click="focusedMonth = bucket.month"
+          @mouseenter="focusedMonth = bucket.month"
+          @focus="focusedMonth = bucket.month"
+        >
+          <span class="bar-well">
+            <span
+              class="bar-fill"
+              :style="{ height: `${barHeightPercent(bucket.totalGel)}%` }"
+            />
+          </span>
+          <span class="bar-label">{{ shortMonthLabel(bucket.month) }}</span>
+        </button>
+      </div>
+    </ChartTransition>
 
     <div v-if="selectedBucket" class="bucket-detail" data-testid="selected-month-detail">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="font-medium">{{ formatPeriod(selectedBucket.month) }}</span>
+          <span :key="selectedBucket.month" class="font-medium motion-safe:motion-enter">{{ formatPeriod(selectedBucket.month) }}</span>
           <span class="filing-chip" :data-filed="selectedBucket.filed">
             {{ selectedBucket.filed ? 'Filed' : 'Unfiled' }}
           </span>
@@ -206,6 +210,13 @@ function onModeChange(next: unknown) {
   border-radius: 12px;
   background: transparent;
 }
+.bar-column {
+  transition: background-color var(--motion-control);
+}
+.bar-column:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
 .bar-column:hover,
 .bar-column[aria-selected='true'] {
   background: var(--muted);
@@ -224,7 +235,7 @@ function onModeChange(next: unknown) {
   width: 100%;
   border-radius: 8px 8px 0 0;
   background: var(--cobalt);
-  transition: height var(--motion-shift);
+  transition: height var(--motion-chart-duration) var(--ease-studio), background-color var(--motion-control);
 }
 .bar-column[data-filed='false']:not([data-empty='true']) .bar-fill {
   background: color-mix(in srgb, var(--cobalt) 62%, transparent);
@@ -234,6 +245,7 @@ function onModeChange(next: unknown) {
   font-size: 11px;
   font-weight: 520;
   color: var(--muted-foreground);
+  transition: color var(--motion-control);
 }
 .bar-column[aria-selected='true'] .bar-label {
   color: var(--foreground);

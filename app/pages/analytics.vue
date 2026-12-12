@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import type { AnalyticsResponse } from '#shared/schemas/analytics'
 
 useHead({ title: 'Analytics' })
@@ -82,15 +81,13 @@ function onYearSelect(value: unknown) {
       @retry="refresh()"
     />
 
-    <div
+    <LoadingSection
       v-else-if="status === 'pending' && !data"
-      class="grid gap-4 md:grid-cols-2"
+      section
+      path="/analytics"
+      label="Loading analytics…"
       data-testid="analytics-loading"
-    >
-      <Skeleton class="h-48 w-full rounded-[20px]" />
-      <Skeleton class="h-48 w-full rounded-[20px]" />
-      <Skeleton class="h-64 w-full rounded-[20px] md:col-span-2" />
-    </div>
+    />
 
     <div v-else-if="data" class="flex min-w-0 flex-col gap-lg motion-safe:motion-enter">
       <div class="analytics-bento-row">

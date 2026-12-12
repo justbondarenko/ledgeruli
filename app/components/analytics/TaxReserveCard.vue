@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowRight, Check, Copy, PiggyBank } from '@lucide/vue'
+import { toast } from 'vue-sonner'
+import { ArrowRight, PiggyBank } from '@lucide/vue'
 import MoneyValue from '@/components/MoneyValue.vue'
 import { Button } from '@/components/ui/button'
 import { useCopy } from '@/composables/useCopy'
@@ -22,6 +23,7 @@ const STATE_LABELS: Record<TaxReserveState, string> = {
 
 function copyTotal() {
   copy(formatAmount(props.reserve.totalReserveGel).replace(/,/g, ''))
+    .catch(() => toast.error('Could not copy the tax reserve.'))
 }
 </script>
 
@@ -29,16 +31,15 @@ function copyTotal() {
   <section class="reserve-card" data-testid="tax-reserve-card">
     <div class="reserve-head">
       <h2 class="reserve-heading">1% tax to pay RS.ge</h2>
-      <Button
+      <CopyButton
         variant="ghost"
         size="icon-sm"
-        aria-label="Copy unpaid 1% tax in GEL"
+        label="Copy unpaid 1% tax in GEL"
         data-testid="copy-tax-reserve"
         @click="copyTotal"
-      >
-        <Check v-if="copied" />
-        <Copy v-else />
-      </Button>
+        icon-only
+        :copied="copied"
+      />
     </div>
 
     <div class="reserve-summary">

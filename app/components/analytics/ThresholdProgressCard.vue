@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ArrowUpRight, CircleAlert, ShieldCheck, TriangleAlert } from '@lucide/vue'
 import { computed } from 'vue'
+import { useNumberMotion } from '@/lib/numberMotion'
+import { vRowChange } from '@/lib/rowChange'
 import MoneyValue from '@/components/MoneyValue.vue'
 import type { ThresholdStatus } from '#shared/schemas/analytics'
 import { formatCalendarDate } from '#shared/utils/dates'
@@ -58,6 +60,15 @@ const activeNote = computed(() => {
   return undefined
 })
 
+const track = ref<HTMLElement>()
+const revealed = ref(false)
+const { onVisible, supported } = useNumberMotion()
+onMounted(() => {
+  if (!track.value) return
+  const stop = onVisible(track.value, () => { revealed.value = true })
+  if (stop) onScopeDispose(stop)
+})
+
 const resolvedWindow = computed(
   () =>
     props.windowLabel ??
@@ -108,12 +119,13 @@ const resolvedWindow = computed(
           / <MoneyValue :amount="threshold.limitGel" currency="GEL" :compact="compact" />
         </span>
       </div>
-      <span class="threshold-percent tabular-nums" data-testid="threshold-percent">
+      <span v-row-change="String(threshold.percentUsed)" class="threshold-percent tabular-nums" data-testid="threshold-percent">
         <AnimatedNumber :value="threshold.percentUsed" />%
       </span>
     </div>
 
     <div
+      ref="track"
       class="threshold-track"
       role="progressbar"
       :aria-label="title"
@@ -121,7 +133,11 @@ const resolvedWindow = computed(
       aria-valuemin="0"
       aria-valuemax="100"
     >
-      <div class="threshold-fill" :style="{ width: `${fillPercent}%` }" />
+      <div
+        class="threshold-fill"
+        :class="{ 'is-entering': supported && revealed, 'is-waiting': supported && !revealed }"
+        :style="{ width: `${fillPercent}%` }"
+      />
     </div>
 
     <div v-if="!summary" class="threshold-foot">
@@ -272,7 +288,18 @@ const resolvedWindow = computed(
   height: 100%;
   border-radius: inherit;
   background: var(--cobalt);
-  transition: width var(--motion-shift);
+  transform-origin: left center;
+  transition: width var(--motion-number-update-duration) var(--ease-studio), background-color var(--motion-control);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .threshold-fill.is-waiting { transform: scaleX(0); }
+  .threshold-fill.is-entering {
+    animation: reveal-fill var(--motion-number-enter-duration) var(--ease-studio);
+  }
+}
+@keyframes reveal-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 .threshold-card[data-severity='warning'] .threshold-fill {
   background: var(--warning);
