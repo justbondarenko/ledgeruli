@@ -245,7 +245,7 @@
 [data-slot='popover-content'].filing-calendar {
   --calendar-padding: clamp(14px, 4vw, 20px);
   --calendar-panel-radius: 8px;
-  --overlay-radius: calc(var(--calendar-panel-radius) + var(--calendar-padding) + 1px);
+  --overlay-radius: calc(var(--calendar-panel-radius) + var(--calendar-padding) + var(--overlay-border));
   width: min(22rem, calc(100vw - 24px));
   padding: var(--calendar-padding);
   gap: 16px;

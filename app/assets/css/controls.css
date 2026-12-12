@@ -403,7 +403,8 @@
   [data-slot='popover-content']
 ) {
   --overlay-radius: 16px;
-  border: 1px solid var(--border);
+  --overlay-border: 1px;
+  border: var(--overlay-border) solid var(--border);
   border-radius: var(--overlay-radius);
   box-shadow: none;
 }
@@ -490,7 +491,13 @@
   [data-slot='select-content']
 ) {
   --menu-padding: 5px;
+  --menu-item-radius: 10px;
+  --overlay-radius: calc(var(--menu-item-radius) + var(--menu-padding) + var(--overlay-border));
   padding: var(--menu-padding);
+}
+/* The surface owns the full inset, including above and below grouped options. */
+[data-slot='select-content'] [data-slot='select-group'] {
+  padding: 0;
 }
 /* An ellipsis trigger is much narrower than its longest action. */
 :is([data-slot='dropdown-menu-content'], [data-slot='dropdown-menu-sub-content']) {
@@ -504,9 +511,6 @@
    from that offset. Use the same inset for grouped and ungrouped options. */
 [data-slot='select-content'][data-align-trigger='true'] {
   min-width: 0;
-  & [data-slot='select-group'] {
-    padding-inline: 0;
-  }
   & [data-slot='select-item'] {
     padding-inline-start: calc(var(--select-inset) - var(--menu-padding));
     padding-inline-end: 30px;
@@ -531,10 +535,18 @@ html[data-menu-pointer]
 :is(
   [data-slot='dropdown-menu-item'],
   [data-slot='dropdown-menu-radio-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-sub-trigger'],
+  [data-slot='select-item']
+) {
+  border-radius: var(--menu-item-radius);
+}
+:is(
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-radio-item'],
   [data-slot='select-item']
 ) {
   min-height: 36px;
-  border-radius: 10px;
   font-size: 14px;
 }
 :is(

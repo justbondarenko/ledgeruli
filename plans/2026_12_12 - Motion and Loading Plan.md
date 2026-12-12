@@ -79,6 +79,8 @@ The six annotations below apply to shared controls. Implementation is ready for 
 - [x] 4 · S10A. Size row menus for single-line actions. Include Download PDF in the [sample row menu](http://localhost:3000/design-system#s-buttons).
 - [x] 5 · S10A. Keep pointer highlighting separate from keyboard focus outlines on options and menu items.
 - [x] 6 · S10A. Match item-aligned select insets, hide the underlying trigger while open and share the [invoice status filter](http://localhost:3000/design-system#s-menus) with the gallery.
+- [x] 7 · S10A. Remove extra group padding in the Ledger year and invoice status lists. Derive the outer menu radius from the option radius, uniform padding and border.
+- [ ] **Verify after review** — Compare the first and last highlighted options in the Ledger year and invoice status lists with their gallery examples. Check the corners during opening and dismissal.
 - [ ] **Verify after review** — Navigate between long and short pages. Compare the header and sidebar at the annotated width. Inspect row actions, invoice status and page sizes with the mouse and keyboard, including switching input methods while the list is open.
 
 ### Analytics review · 12 December 2026
