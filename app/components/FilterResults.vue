@@ -1,11 +1,31 @@
 <script setup lang="ts">
 const props = defineProps<{
   pending: boolean
+  actionPending?: boolean
+  batchKey?: string
   hasResults: boolean
   label: string
 }>()
 
-const showProgress = useDelayedLoading(() => props.pending)
+// Replace a filtered page as one group. In-place edits retain keyed rows.
+const batch = ref(props.batchKey ?? '')
+provide('result-batch', batch)
+const content = ref<HTMLElement>()
+watch([() => props.pending, () => props.batchKey], ([pending, key]) => {
+  if (pending || !key || batch.value === key) return
+  batch.value = key
+  if (typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const el = content.value
+  if (el?.isConnected && el.animate) {
+    el.animate([{ opacity: 0.6 }, { opacity: 1 }], {
+      duration: parseFloat(getComputedStyle(el).getPropertyValue('--motion-enter-duration')) || 180,
+      easing: 'ease-out',
+    })
+  }
+})
+
+// A row action or confirmation already shows progress while it refreshes this list.
+const showProgress = useDelayedLoading(() => props.pending && !props.actionPending)
 const message = computed(() => `${props.hasResults ? 'Updating' : 'Loading'} ${props.label}…`)
 
 // Ledger starts loading in its parent's mounted hook. Other lists can arrive already loaded.
@@ -50,6 +70,7 @@ watch(
           </span>
         </div>
         <div
+          ref="content"
           class="result-content flex min-w-0 flex-col gap-lg"
           :inert="pending"
           :class="{ 'is-refreshing': showProgress, invisible: showProgress && !hasResults }"

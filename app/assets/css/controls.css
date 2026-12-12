@@ -11,6 +11,7 @@
     background var(--motion-control),
     color var(--motion-control),
     border-color var(--motion-control),
+    box-shadow var(--motion-control),
     transform var(--motion-press),
     translate var(--motion-press);
 }
@@ -40,11 +41,16 @@
 .group\/button[data-variant='outline'] {
   border-color: var(--input);
 }
-.group\/button:not([data-variant]):hover,
-.group\/button[data-variant='default']:hover {
+.group\/button:not([data-variant]):hover:not(:disabled),
+.group\/button[data-variant='default']:hover:not(:disabled) {
   background: var(--primary-hover);
 }
-.group\/button:active:not(:disabled) {
+.group\/button[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+  pointer-events: auto;
+}
+.group\/button:active:not(:disabled, [aria-disabled='true']) {
   @media (prefers-reduced-motion: no-preference) {
     transform: scale(0.98);
   }
@@ -273,36 +279,46 @@
   background: rgb(10 11 16 / 58%);
   backdrop-filter: blur(4px);
 }
-@keyframes panel-enter {
-  from {
-    opacity: 0;
-    transform: var(--panel-offset, none);
-  }
-}
-@keyframes panel-exit {
-  to {
-    opacity: 0;
-    transform: var(--panel-offset, none);
-  }
+/* Presence tracks animation names. Transitions reverse from the current frame. */
+@keyframes panel-enter { from { --panel-phase: entering; } }
+@keyframes panel-exit { to { --panel-phase: leaving; } }
+:is([data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+  animation: none;
+  transition: none;
+  &[data-state='closed'] { pointer-events: none !important; }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :is(
-    [data-slot='dialog-content'],
-    [data-slot='dialog-overlay'],
-    [data-slot='sheet-content'],
-    [data-slot='sheet-overlay']
-  ) {
+  :is([data-slot='dialog-content'], [data-slot='sheet-content'], [data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
     &[data-state='open'] {
       animation: panel-enter var(--motion-panel-enter);
+      transition: opacity var(--motion-panel-enter), transform var(--motion-panel-enter),
+        backdrop-filter var(--motion-panel-enter);
+      @starting-style {
+        opacity: 0;
+        transform: var(--panel-offset, none);
+        backdrop-filter: blur(0);
+      }
     }
     &[data-state='closed'] {
+      opacity: 0;
+      transform: var(--panel-dismiss, var(--panel-offset, none));
+      backdrop-filter: blur(0);
       animation: panel-exit var(--motion-panel-exit) both;
+      transition: opacity var(--motion-panel-exit), transform var(--motion-panel-exit),
+        backdrop-filter var(--motion-panel-exit);
     }
+  }
+  /* A replacement panel inherits the already dimmed workspace. */
+  body:has([data-record-handoff='true'][data-state='open']) [data-slot='dialog-overlay'][data-state='open'] {
+    animation: none;
+    transition: none;
   }
 }
 [data-slot='dialog-content'] {
   --panel-pad: clamp(20px, 3vw, 32px);
-  --panel-offset: translateY(16px) scale(0.97);
+  --panel-offset: translateY(13px) scale(0.975);
+  --panel-dismiss: translateY(7px) scale(0.987);
+  scrollbar-gutter: stable;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -387,31 +403,77 @@
 @keyframes menu-enter {
   from {
     opacity: 0;
-    scale: 0.98;
+    clip-path: var(--menu-window);
+    transform: var(--menu-start);
+    border-radius: var(--menu-radius);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 round 16px);
+    transform: translate(0, 0);
+    border-radius: 16px;
   }
 }
 @keyframes menu-exit {
+  from { opacity: 1; clip-path: inset(0 round 16px); transform: translate(0, 0); }
   to {
     opacity: 0;
-    scale: 0.98;
+    clip-path: var(--menu-window);
+    transform: var(--menu-start);
+    border-radius: var(--menu-radius);
   }
 }
 :is(
   [data-slot='dropdown-menu-content'],
   [data-slot='dropdown-menu-sub-content'],
   [data-slot='select-content'],
-  [data-slot='popover-content'],
-  [data-slot='tooltip-content']
+  [data-slot='popover-content']
 ) {
   animation: none;
+  --menu-window: inset(0 round 16px);
+  --menu-start: translate(0, 0);
+  --menu-radius: 16px;
+  &[data-morph='true'] {
+    --menu-window: inset(var(--anchor-inset) round var(--anchor-radius));
+    --menu-start: translate(var(--anchor-x), var(--anchor-y));
+    --menu-radius: var(--anchor-radius);
+  }
   @media screen and (prefers-reduced-motion: no-preference) {
-    &:is([data-state='open'], [data-state='delayed-open'], [data-state='instant-open']) {
+    &[data-state='open'] {
       animation: menu-enter var(--motion-menu-duration) var(--ease-studio);
     }
     &[data-state='closed'] {
-      animation: menu-exit var(--motion-menu-duration) ease-in both;
+      animation: menu-exit var(--motion-menu-exit-duration) ease-in both;
       pointer-events: none;
     }
+  }
+}
+[data-slot='tooltip-content'] {
+  animation: none;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &:is([data-state='delayed-open'], [data-state='instant-open']) {
+      animation: quiet-fade var(--motion-menu-duration) ease-out;
+    }
+    &[data-state='closed'] {
+      animation: quiet-fade var(--motion-menu-exit-duration) ease-in reverse both;
+    }
+  }
+}
+:is([aria-haspopup], [data-slot='select-trigger']) .lucide-chevron-down {
+  transition: rotate var(--motion-menu-exit-duration) ease-in;
+}
+[aria-expanded='true'] > .lucide-chevron-down {
+  rotate: 180deg;
+  transition: rotate var(--motion-menu-duration) var(--ease-studio);
+}
+[data-slot='select-trigger'][data-state='open'] {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  :is([data-slot='select-item'], [data-slot='dropdown-menu-radio-item'])[data-state='checked'] svg,
+  [data-slot='select-trigger'][data-state='closed'] [data-slot='select-value'] {
+    animation: quiet-fade var(--motion-control);
   }
 }
 :is(
@@ -517,5 +579,48 @@
   }
   :is([data-slot='input'], [data-slot='input-group-control'], [data-slot='textarea']) {
     font-size: 16px;
+  }
+}
+
+/* One moving background for a single selection, even with unequal labels. */
+[data-segment] {
+  position: relative;
+  isolation: isolate;
+}
+[data-segment]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  width: var(--choice-width);
+  height: var(--choice-height);
+  border-radius: 999px;
+  background: var(--primary);
+  transform: translate(var(--choice-x), var(--choice-y));
+  pointer-events: none;
+  transition: transform var(--motion-attention), width var(--motion-attention),
+    height var(--motion-attention);
+}
+[data-segment] :is([data-slot='tabs-trigger'], [data-slot='toggle-group-item']):is(
+    [data-state='active'], [data-state='on'], [aria-pressed='true'], [aria-checked='true']
+  ) {
+  background: transparent !important;
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+[role='tabpanel'][hidden] {
+  display: none !important;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [role='tabpanel'][data-state='active'] {
+    animation: quiet-fade var(--motion-enter);
+  }
+  [data-slot='alert']:not([class*='motion-enter']) {
+    animation: quiet-fade var(--motion-enter);
+  }
+}
+@media screen and (max-width: 79.999rem) and (prefers-reduced-motion: no-preference) {
+  :is([data-testid='invoice-preview'], [data-testid='invoice-form']).flex {
+    animation: quiet-fade var(--motion-enter);
   }
 }
